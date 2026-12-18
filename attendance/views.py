@@ -14,10 +14,16 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-from .forms import LoginForm, MealFoodForm, SignUpForm, WeeklyMenuPhotoForm
+from .forms import (
+    CardioActivityForm, LoginForm, MealFoodForm, NutritionGoalForm, SignUpForm,
+    StrengthActivityForm, WeeklyMenuPhotoForm, WorkoutSessionForm,
+)
 from .menu_analysis import MenuAnalysisError, analyze_menu_photo
 from .local_nutrition import NutritionLookupError, calculate_macros, analyze_food_photo
-from .models import MealAttendance, MealFood, WeeklyMenu, WeeklyMenuEntry
+from .models import (
+    MealAttendance, MealFood, NutritionGoal, WeeklyMenu, WeeklyMenuEntry,
+    WorkoutActivity, WorkoutSession, WorkoutSet,
+)
 
 User = get_user_model()
 
@@ -101,7 +107,19 @@ def _claim_guest_records(request, user):
                 record.save()
             migrated_count += 1
 
-    return migrated_count
+    workout_qs = WorkoutSession.objects.filter(user__isnull=True, session_key=session_key) if session_key else WorkoutSession.objects.none()
+    workout_count = workout_qs.count()
+    workout_qs.update(user=user, session_key=None)
+    guest_goal = NutritionGoal.objects.filter(user__isnull=True, session_key=session_key).first() if session_key else None
+    if guest_goal:
+        existing_goal = NutritionGoal.objects.filter(user=user).first()
+        if existing_goal:
+            guest_goal.delete()
+        else:
+            guest_goal.user = user
+            guest_goal.session_key = None
+            guest_goal.save()
+    return migrated_count, workout_count
 
 
 def _auto_skip_past_unmarked_meals(today, selected_date, owner_filter, owner_defaults):
@@ -151,12 +169,12 @@ def signup_view(request):
         form = SignUpForm(request.POST)
         if form.is_valid():
             user = form.save()
-            saved_count = _claim_guest_records(request, user)
+            saved_count, workout_count = _claim_guest_records(request, user)
             auth_login(request, user)
-            if saved_count > 0:
-                messages.success(request, f"Welcome to MessMate, {user.username}! Your account has been created and your {saved_count} meal records have been saved.")
+            if saved_count > 0 or workout_count > 0:
+                messages.success(request, f"Welcome to GymBuddy, {user.username}! Your account has been created and your {saved_count} meal records and {workout_count} workout sessions have been saved.")
             else:
-                messages.success(request, f"Welcome to MessMate, {user.username}! Your account has been created.")
+                messages.success(request, f"Welcome to GymBuddy, {user.username}! Your account has been created.")
             return redirect("attendance:dashboard")
     else:
         form = SignUpForm()
@@ -171,10 +189,12 @@ def login_view(request):
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
-            saved_count = _claim_guest_records(request, user)
+            saved_count, workout_count = _claim_guest_records(request, user)
             auth_login(request, user)
             if saved_count > 0:
-                messages.success(request, f"Welcome back, {user.username}! Your {saved_count} guest meal records have been saved to your account.")
+                messages.success(request, f"Welcome back, {user.username}! Your {saved_count} guest meal records and {workout_count} workout sessions have been saved to your account.")
+            elif workout_count > 0:
+                messages.success(request, f"Welcome back, {user.username}! Your {workout_count} guest workout sessions have been saved to your account.")
             else:
                 messages.success(request, f"Welcome back, {user.username}!")
             next_url = request.POST.get("next") or request.GET.get("next") or "/"
@@ -190,7 +210,7 @@ def login_view(request):
 @require_POST
 def logout_view(request):
     auth_logout(request)
-    messages.success(request, "You have been logged out. You can continue using MessMate in guest mode.")
+    messages.success(request, "You have been logged out. You can continue using GymBuddy in guest mode.")
     return redirect("attendance:dashboard")
 
 
@@ -242,6 +262,7 @@ def dashboard(request):
             "is_selected": day_date == selected_date,
             "dots": dots,
             "eaten_count": sum(1 for d in dots if d == "eaten"),
+            "dot_aria_label": f"{sum(1 for d in dots if d == 'eaten')} meals eaten",
         })
 
     menu = WeeklyMenu.objects.filter(week_start=week_start).first()
@@ -276,6 +297,11 @@ def dashboard(request):
         attendance_id__in=attendance_pks,
         attendance__status__in=MealAttendance.Status.values,
     )
+    macro_totals = _macro_totals(tracked_foods)
+    nutrition_goal = NutritionGoal.objects.filter(**owner_filter).first()
+    calorie_target = nutrition_goal.calorie_target if nutrition_goal else None
+    calorie_intake = macro_totals["calories"]
+    calorie_progress = min(100, round(calorie_intake / calorie_target * 100)) if calorie_target else 0
     return render(request, "attendance/dashboard.html", {
         "today": today,
         "is_today_selected": selected_date == today,
@@ -284,6 +310,8 @@ def dashboard(request):
         "next_date": selected_date + timedelta(days=1),
         "previous_week_date": selected_date - timedelta(days=7),
         "next_week_date": selected_date + timedelta(days=7),
+        "previous_week_iso": (selected_date - timedelta(days=7)).isoformat(),
+        "next_week_iso": (selected_date + timedelta(days=7)).isoformat(),
         "week_days": week_days,
         "meals": meals,
         "eaten_count": eaten_count,
@@ -291,7 +319,14 @@ def dashboard(request):
         "unmarked_count": len(meals) - marked_count,
         "progress_width": eaten_count * 25,
         "attendance_percent": round(eaten_count / marked_count * 100) if marked_count else None,
-        "macro_totals": _macro_totals(tracked_foods),
+        "macro_totals": macro_totals,
+        "nutrition_goal": nutrition_goal,
+        "calorie_target": calorie_target,
+        "calorie_progress": calorie_progress,
+        "calorie_remaining": max(Decimal("0"), Decimal(calorie_target or 0) - calorie_intake),
+        "calorie_over_target": bool(calorie_target and calorie_intake > calorie_target),
+        "calorie_over_amount": max(Decimal("0"), calorie_intake - Decimal(calorie_target or 0)),
+        "goal_form": NutritionGoalForm(initial={"calorie_target": calorie_target}),
         "food_count": tracked_foods.count(),
         "menu_week_start": week_start,
         "has_weekly_menu": bool(menu and (menu.photo or menu.entries.exists())),
@@ -334,6 +369,32 @@ def update_attendance(request):
     else:
         messages.error(request, "Choose Eaten, Skipped, or Not Marked.")
     return redirect(f"/?date={selected_date.isoformat()}")
+
+
+@require_POST
+def update_calorie_goal(request):
+    form = NutritionGoalForm(request.POST)
+    raw_date = request.POST.get("date", "")
+    try:
+        selected_date = date.fromisoformat(raw_date) if raw_date else timezone.localdate()
+    except ValueError:
+        selected_date = timezone.localdate()
+
+    if form.is_valid():
+        owner_filter = _get_owner_filter(request)
+        owner_defaults = _get_owner_defaults(request)
+        goal = NutritionGoal.objects.filter(**owner_filter).first()
+        if goal:
+            goal.calorie_target = form.cleaned_data["calorie_target"]
+            goal.save(update_fields=["calorie_target", "updated_at"])
+        else:
+            NutritionGoal.objects.create(
+                **owner_defaults, calorie_target=form.cleaned_data["calorie_target"]
+            )
+        messages.success(request, "Daily calorie target saved.")
+    else:
+        messages.error(request, "Enter a calorie target between 1 and 10,000 kcal.")
+    return redirect(f"{reverse('attendance:dashboard')}?date={selected_date.isoformat()}#calorie-target")
 
 
 @require_http_methods(["GET", "POST"])
@@ -564,4 +625,140 @@ def weekly_menu(request):
         "menu_days": menu_days,
         "photo_form": photo_form,
         "has_openai_key": bool(os.environ.get("OPENAI_API_KEY")),
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def workouts(request):
+    selected_date = timezone.localdate()
+    raw_date = request.POST.get("date") if request.method == "POST" else request.GET.get("date")
+    if raw_date:
+        try:
+            selected_date = date.fromisoformat(raw_date)
+        except ValueError:
+            messages.error(request, "Choose a valid workout date.")
+
+    owner_filter = _get_owner_filter(request)
+    owner_defaults = _get_owner_defaults(request)
+    session_form = WorkoutSessionForm(initial={"date": selected_date, "title": "Workout"})
+    strength_form = StrengthActivityForm()
+    cardio_form = CardioActivityForm()
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "create_session":
+            session_form = WorkoutSessionForm(request.POST)
+            if session_form.is_valid():
+                workout = WorkoutSession.objects.create(
+                    **owner_defaults,
+                    date=session_form.cleaned_data["date"],
+                    title=session_form.cleaned_data["title"],
+                    notes=session_form.cleaned_data["notes"],
+                )
+                messages.success(request, "Workout session created. Add your exercises or cardio below.")
+                return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}")
+        elif action == "add_strength":
+            workout = get_object_or_404(WorkoutSession, pk=request.POST.get("session_id"), **owner_filter)
+            strength_form = StrengthActivityForm(request.POST)
+            if strength_form.is_valid():
+                activity = WorkoutActivity.objects.create(
+                    session=workout,
+                    kind=WorkoutActivity.Kind.STRENGTH,
+                    name=strength_form.cleaned_data["name"],
+                )
+                WorkoutSet.objects.create(
+                    activity=activity, set_number=1,
+                    weight_kg=strength_form.cleaned_data["weight_kg"],
+                    reps=strength_form.cleaned_data["reps"],
+                )
+                messages.success(request, f"{activity.name} set logged.")
+                return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}")
+            messages.error(request, "Enter an exercise name, a non-negative weight, and at least one rep.")
+        elif action == "add_set":
+            activity = get_object_or_404(
+                WorkoutActivity.objects.filter(session__in=WorkoutSession.objects.filter(**owner_filter)),
+                pk=request.POST.get("activity_id"), kind=WorkoutActivity.Kind.STRENGTH,
+            )
+            strength_form = StrengthActivityForm(request.POST)
+            if strength_form.is_valid():
+                set_number = activity.sets.count() + 1
+                WorkoutSet.objects.create(
+                    activity=activity, set_number=set_number,
+                    weight_kg=strength_form.cleaned_data["weight_kg"],
+                    reps=strength_form.cleaned_data["reps"],
+                )
+                messages.success(request, f"Set {set_number} added to {activity.name}.")
+                return redirect(f"{reverse('attendance:workouts')}?date={activity.session.date.isoformat()}")
+            messages.error(request, "Enter a non-negative weight and at least one rep for the new set.")
+        elif action == "add_cardio":
+            workout = get_object_or_404(WorkoutSession, pk=request.POST.get("session_id"), **owner_filter)
+            cardio_form = CardioActivityForm(request.POST)
+            if cardio_form.is_valid():
+                kind = cardio_form.cleaned_data["kind"]
+                activity = WorkoutActivity.objects.create(
+                    session=workout,
+                    kind=kind,
+                    name=WorkoutActivity.Kind(kind).label,
+                    distance_km=cardio_form.cleaned_data["distance_km"],
+                    duration_minutes=cardio_form.cleaned_data["duration_minutes"],
+                )
+                messages.success(request, f"{activity.name} logged.")
+                return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}")
+            messages.error(request, "Choose running or walking and enter a distance and duration.")
+        elif action == "delete_session":
+            workout = get_object_or_404(WorkoutSession, pk=request.POST.get("session_id"), **owner_filter)
+            workout.delete()
+            messages.success(request, "Workout session deleted.")
+            return redirect(f"{reverse('attendance:workouts')}?date={selected_date.isoformat()}")
+        elif action == "delete_activity":
+            activity = get_object_or_404(
+                WorkoutActivity.objects.filter(session__in=WorkoutSession.objects.filter(**owner_filter)),
+                pk=request.POST.get("activity_id"),
+            )
+            activity.delete()
+            messages.success(request, "Workout activity removed.")
+            return redirect(f"{reverse('attendance:workouts')}?date={selected_date.isoformat()}")
+
+    week_start = selected_date - timedelta(days=selected_date.weekday())
+    week_dates = [week_start + timedelta(days=offset) for offset in range(7)]
+    workouts_by_day = {}
+    for session_date in WorkoutSession.objects.filter(
+        **owner_filter, date__in=week_dates
+    ).values_list("date", flat=True):
+        workouts_by_day[session_date] = workouts_by_day.get(session_date, 0) + 1
+
+    week_days = []
+    today = timezone.localdate()
+    for day_date in week_dates:
+        workout_count = workouts_by_day.get(day_date, 0)
+        filled_dots = min(workout_count, 4)
+        week_days.append({
+            "date": day_date,
+            "iso": day_date.isoformat(),
+            "day_number": day_date.day,
+            "weekday_short": day_date.strftime("%a")[:3].upper(),
+            "is_today": day_date == today,
+            "is_selected": day_date == selected_date,
+            "dots": ["eaten"] * filled_dots + ["unmarked"] * (4 - filled_dots),
+            "dot_aria_label": f"{workout_count} workout session{'s' if workout_count != 1 else ''}",
+        })
+
+    sessions = WorkoutSession.objects.filter(**owner_filter, date=selected_date).prefetch_related(
+        "activities__sets"
+    )
+    return render(request, "attendance/workouts.html", {
+        "selected_date": selected_date,
+        "previous_date": selected_date - timedelta(days=1),
+        "next_date": selected_date + timedelta(days=1),
+        "previous_week_date": selected_date - timedelta(days=7),
+        "next_week_date": selected_date + timedelta(days=7),
+        "previous_week_iso": (selected_date - timedelta(days=7)).isoformat(),
+        "next_week_iso": (selected_date + timedelta(days=7)).isoformat(),
+        "today": today,
+        "is_today_selected": selected_date == today,
+        "week_days": week_days,
+        "sessions": sessions,
+        "session_form": session_form,
+        "strength_form": strength_form,
+        "cardio_form": cardio_form,
     })

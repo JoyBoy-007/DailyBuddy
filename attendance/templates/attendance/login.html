@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign In · MessMate</title>
-  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=3">
+  <title>Sign In · GymBuddy</title>
+  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
   <style>
     .auth-divider { display: flex; align-items: center; text-align: center; margin: 18px 0; color: #98a59e; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
     .auth-divider::before, .auth-divider::after { content: ''; flex: 1; border-bottom: 1px solid #e7ece8; }
@@ -17,8 +17,8 @@
 <body>
   <main class="auth-shell">
     <header class="topbar" style="margin-bottom: 24px; justify-content: center;">
-      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="Mess attendance home">
-        <span class="brand-mark">M</span><span>Mess<span class="brand-light">mate</span></span>
+      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="GymBuddy home">
+        <span class="brand-mark">G</span><span>Gym<span class="brand-light">Buddy</span></span>
       </a>
     </header>
 
@@ -33,7 +33,7 @@
     <div class="auth-card">
       <div class="auth-card-header">
         <h1>Welcome back</h1>
-        <p>Sign in to your account. Any meals marked in this browser will be saved automatically.</p>
+        <p>Sign in to see your saved meals, nutrition, and workout history.</p>
       </div>
 
       {% if form.non_field_errors %}
@@ -49,7 +49,7 @@
         <input type="hidden" name="next" value="{{ next }}">
 
         <div class="auth-field">
-          <label for="{{ form.username.id_for_label }}">Username</label>
+          <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
           {{ form.username }}
           {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>

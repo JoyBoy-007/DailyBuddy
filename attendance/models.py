@@ -164,3 +164,97 @@ class NutritionFood(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class NutritionGoal(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="nutrition_goals",
+    )
+    session_key = models.CharField(max_length=40, blank=True, null=True, db_index=True)
+    calorie_target = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user"], condition=models.Q(user__isnull=False),
+                name="unique_user_nutrition_goal",
+            ),
+            models.UniqueConstraint(
+                fields=["session_key"],
+                condition=models.Q(user__isnull=True, session_key__isnull=False),
+                name="unique_guest_nutrition_goal",
+            ),
+        ]
+
+    def __str__(self):
+        owner = self.user.username if self.user_id else "Guest"
+        return f"{owner}: {self.calorie_target} kcal/day"
+
+
+class WorkoutSession(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="workout_sessions",
+    )
+    session_key = models.CharField(max_length=40, blank=True, null=True, db_index=True)
+    date = models.DateField()
+    title = models.CharField(max_length=120, default="Workout")
+    notes = models.CharField(max_length=600, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.title} — {self.date}"
+
+
+class WorkoutActivity(models.Model):
+    class Kind(models.TextChoices):
+        STRENGTH = "STRENGTH", "Strength"
+        RUNNING = "RUNNING", "Running"
+        WALKING = "WALKING", "Walking"
+
+    session = models.ForeignKey(WorkoutSession, related_name="activities", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    name = models.CharField(max_length=100)
+    distance_km = models.DecimalField(
+        max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+    )
+    duration_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self):
+        return f"{self.name} — {self.session.title}"
+
+
+class WorkoutSet(models.Model):
+    activity = models.ForeignKey(WorkoutActivity, related_name="sets", on_delete=models.CASCADE)
+    set_number = models.PositiveSmallIntegerField()
+    reps = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    weight_kg = models.DecimalField(
+        max_digits=7, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+
+    class Meta:
+        ordering = ["set_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["activity", "set_number"], name="unique_workout_activity_set"
+            )
+        ]
+
+    def __str__(self):
+        return f"Set {self.set_number}: {self.weight_kg} kg × {self.reps}"

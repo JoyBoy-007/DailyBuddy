@@ -14,4 +14,6 @@ urlpatterns = [
     path("nutrition/lookup/", views.nutrition_lookup, name="nutrition_lookup"),
     path("nutrition/analyze-photo/", views.analyze_photo, name="analyze_photo"),
     path("attendance/<int:attendance_id>/add-bulk-foods/", views.add_bulk_foods, name="add_bulk_foods"),
+    path("workouts/", views.workouts, name="workouts"),
+    path("nutrition/goal/", views.update_calorie_goal, name="update_calorie_goal"),
 ]

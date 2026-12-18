@@ -1,0 +1,93 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workouts · GymBuddy</title>
+  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'attendance/google_calendar.css' %}">
+  <link rel="stylesheet" href="{% static 'attendance/workouts.css' %}">
+</head>
+<body>
+  <main class="shell workout-shell" data-swipe-section="workouts" data-swipe-date="{{ selected_date|date:'Y-m-d' }}">
+    <header class="topbar">
+      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="GymBuddy home">
+        <span class="brand-mark">G</span><span>Gym<span class="brand-light">Buddy</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="{% url 'attendance:dashboard' %}">Meals</a>
+        <a class="is-active" href="{% url 'attendance:workouts' %}">Workouts</a>
+        <a href="{% url 'attendance:weekly_menu' %}">Weekly menu</a>
+      </nav>
+      <div class="user-nav">
+        {% if user.is_authenticated %}
+          <span class="user-greeting"><span class="user-avatar">{{ user.username|make_list|first|upper }}</span><span class="user-name">{{ user.username }}</span></span>
+          <form method="post" action="{% url 'attendance:logout' %}" style="margin:0;">{% csrf_token %}<button type="submit" class="auth-logout-btn">Log out</button></form>
+        {% else %}
+          <div class="guest-indicator-pill"><span class="guest-dot"></span> Guest Mode</div>
+          <a class="auth-btn auth-btn-save" href="{% url 'attendance:signup' %}">Save Data</a>
+          <a class="auth-link" href="{% url 'attendance:login' %}">Log in</a>
+        {% endif %}
+      </div>
+    </header>
+    <p class="swipe-hint">Swipe left or right to move between Meals, Workouts, and Weekly menu</p>
+
+    {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+
+    <section class="workout-intro">
+      <p class="eyebrow">TRAINING LOG</p>
+      <h1>Your workouts</h1>
+      <p class="subtitle">Keep every lift, rep, walk, and run together with your nutrition.</p>
+      {% include "attendance/calendar_nav.html" %}
+    </section>
+
+    <div class="workout-layout">
+      <section class="workout-log">
+        <div class="workout-section-heading"><div><p class="eyebrow">{{ sessions|length }} SESSION{{ sessions|length|pluralize|upper }}</p><h2>Activity log</h2></div></div>
+        {% for session in sessions %}
+          <article class="session-card">
+            <header class="session-heading">
+              <div><span class="session-date">{{ session.date|date:"M j" }}</span><h3>{{ session.title }}</h3>{% if session.notes %}<p>{{ session.notes }}</p>{% endif %}</div>
+              <form method="post" class="delete-session-form" onsubmit="return confirm('Delete this workout session and all of its activity?');">{% csrf_token %}<input type="hidden" name="action" value="delete_session"><input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}"><input type="hidden" name="session_id" value="{{ session.id }}"><button type="submit" aria-label="Delete {{ session.title }}">Delete</button></form>
+            </header>
+            {% for activity in session.activities.all %}
+              <div class="activity-card">
+                <div class="activity-title-row"><div><span class="activity-type">{% if activity.kind == 'STRENGTH' %}STRENGTH{% else %}CARDIO{% endif %}</span><h4>{{ activity.name }}</h4></div>
+                  <form method="post" onsubmit="return confirm('Remove this activity?');">{% csrf_token %}<input type="hidden" name="action" value="delete_activity"><input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}"><input type="hidden" name="activity_id" value="{{ activity.id }}"><button class="activity-delete" type="submit" aria-label="Remove {{ activity.name }}">×</button></form>
+                </div>
+                {% if activity.kind == 'STRENGTH' %}
+                  <div class="set-list">{% for set in activity.sets.all %}<div class="set-row"><span>Set {{ set.set_number }}</span><strong>{{ set.weight_kg }} kg</strong><span>×</span><strong>{{ set.reps }} reps</strong></div>{% endfor %}</div>
+                  <form method="post" class="add-set-form">{% csrf_token %}<input type="hidden" name="action" value="add_set"><input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}"><input type="hidden" name="activity_id" value="{{ activity.id }}"><label>Weight (kg)<input type="number" name="weight_kg" min="0" step="0.25" required placeholder="e.g. 40"></label><label>Reps<input type="number" name="reps" min="1" max="999" required placeholder="e.g. 8"></label><button type="submit" class="small-submit">Add set</button></form>
+                {% else %}
+                  <div class="cardio-stats"><strong>{{ activity.distance_km }} <span>km</span></strong><span>{{ activity.duration_minutes }} min</span></div>
+                {% endif %}
+              </div>
+            {% empty %}<p class="session-empty">No activities yet. Add a lift, run, or walk below.</p>{% endfor %}
+            <div class="activity-forms">
+              <form method="post" class="activity-form">{% csrf_token %}<input type="hidden" name="action" value="add_strength"><input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}"><input type="hidden" name="session_id" value="{{ session.id }}"><h4>Log a lift</h4><label>Exercise<input type="text" name="name" maxlength="100" required placeholder="e.g. Bench press"></label><div class="form-row"><label>Weight (kg)<input type="number" name="weight_kg" min="0" step="0.25" required placeholder="e.g. 40"></label><label>Reps<input type="number" name="reps" min="1" max="999" required placeholder="e.g. 8"></label></div><button type="submit" class="small-submit">Add exercise</button></form>
+              <form method="post" class="activity-form">{% csrf_token %}<input type="hidden" name="action" value="add_cardio"><input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}"><input type="hidden" name="session_id" value="{{ session.id }}"><h4>Log a walk or run</h4><div class="form-row"><label>Activity<select name="kind"><option value="RUNNING">Running</option><option value="WALKING">Walking</option></select></label><label>Distance (km)<input type="number" name="distance_km" min="0" step="0.01" required placeholder="e.g. 3.5"></label></div><label>Duration (minutes)<input type="number" name="duration_minutes" min="1" max="1440" required placeholder="e.g. 30"></label><button type="submit" class="small-submit">Add cardio</button></form>
+            </div>
+          </article>
+        {% empty %}
+          <div class="workout-empty"><span class="empty-mark">＋</span><h3>No workouts logged for this day</h3><p>Create a session, then add strength exercises, running, or walking.</p></div>
+        {% endfor %}
+      </section>
+
+      <aside class="new-session-card">
+        <div class="new-session-icon">↗</div><p class="eyebrow">START TRACKING</p><h2>New workout</h2><p class="card-copy">Create a session for this day. You can log as many exercises and cardio activities as you like.</p>
+        <form method="post" class="session-form">{% csrf_token %}<input type="hidden" name="action" value="create_session">
+          {% for error in session_form.non_field_errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+          <label>{{ session_form.date.label }}{{ session_form.date }}{% for error in session_form.date.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</label>
+          <label>Session name{{ session_form.title }}{% for error in session_form.title.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</label>
+          <label>Notes{{ session_form.notes }}{% for error in session_form.notes.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</label>
+          <button type="submit" class="primary-submit">Create workout <span>→</span></button>
+        </form>
+      </aside>
+    </div>
+    <footer class="workout-footer"><span>Your training history stays with your account when you sign in.</span><a href="{% url 'attendance:dashboard' %}">Back to meals &amp; nutrition →</a></footer>
+  </main>
+  <script src="{% static 'attendance/google_calendar.js' %}?v=3" defer></script>
+  <script src="{% static 'attendance/section_swipe.js' %}?v=1" defer></script>
+</body>
+</html>

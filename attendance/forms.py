@@ -2,15 +2,15 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import MealFood, WeeklyMenu
+from .models import MealFood, WeeklyMenu, WorkoutActivity
 
 User = get_user_model()
 
 
 class SignUpForm(UserCreationForm):
     email = forms.EmailField(
-        required=False,
-        label="Email address (optional)",
+        required=True,
+        label="Email address",
         widget=forms.EmailInput(attrs={"placeholder": "e.g. name@college.edu"}),
     )
 
@@ -26,17 +26,39 @@ class SignUpForm(UserCreationForm):
         if "password2" in self.fields:
             self.fields["password2"].widget.attrs.update({"placeholder": "Confirm password"})
 
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User._default_manager.filter(email__iexact=email).exists():
+            raise forms.ValidationError("An account with this email address already exists. Sign in instead.")
+        return email
+
 
 class LoginForm(AuthenticationForm):
+    username = forms.CharField(
+        label="Email or username",
+        widget=forms.TextInput(attrs={"placeholder": "Your email or username"}),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["username"].widget.attrs.update({
-            "placeholder": "Your username",
+            "placeholder": "Your email or username",
             "autofocus": True,
         })
         self.fields["password"].widget.attrs.update({
             "placeholder": "Your password",
         })
+
+    def clean(self):
+        username = self.cleaned_data.get("username")
+        password = self.cleaned_data.get("password")
+        if username and "@" in username:
+            users = User._default_manager.filter(email__iexact=username.strip())
+            if users.count() == 1:
+                self.cleaned_data["username"] = users.first().get_username()
+            elif users.count() > 1:
+                raise forms.ValidationError("More than one account uses this email. Sign in with your username.")
+        return super().clean()
 
 
 class MealFoodForm(forms.ModelForm):
@@ -70,3 +92,53 @@ class WeeklyMenuPhotoForm(forms.ModelForm):
                 attrs={"accept": "image/jpeg,image/png,image/webp"}
             )
         }
+
+
+class WorkoutSessionForm(forms.Form):
+    date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    title = forms.CharField(max_length=120, initial="Workout", widget=forms.TextInput(
+        attrs={"placeholder": "e.g. Upper body"}
+    ))
+    notes = forms.CharField(required=False, max_length=600, widget=forms.TextInput(
+        attrs={"placeholder": "Optional notes"}
+    ))
+
+
+class StrengthActivityForm(forms.Form):
+    name = forms.CharField(max_length=100, label="Exercise", widget=forms.TextInput(
+        attrs={"placeholder": "e.g. Bench press"}
+    ))
+    weight_kg = forms.DecimalField(
+        min_value=0, max_digits=7, decimal_places=2, label="Weight (kg)",
+        widget=forms.NumberInput(attrs={"min": "0", "step": "0.25", "placeholder": "0"}),
+    )
+    reps = forms.IntegerField(
+        min_value=1, max_value=999, label="Reps",
+        widget=forms.NumberInput(attrs={"min": "1", "placeholder": "8"}),
+    )
+
+
+class CardioActivityForm(forms.Form):
+    kind = forms.ChoiceField(choices=(
+        (WorkoutActivity.Kind.RUNNING, "Running"),
+        (WorkoutActivity.Kind.WALKING, "Walking"),
+    ))
+    distance_km = forms.DecimalField(
+        min_value=0, max_digits=7, decimal_places=2, label="Distance (km)",
+        widget=forms.NumberInput(attrs={"min": "0", "step": "0.01", "placeholder": "e.g. 3.5"}),
+    )
+    duration_minutes = forms.IntegerField(
+        min_value=1, max_value=1440, label="Duration (minutes)",
+        widget=forms.NumberInput(attrs={"min": "1", "placeholder": "e.g. 30"}),
+    )
+
+
+class NutritionGoalForm(forms.Form):
+    calorie_target = forms.IntegerField(
+        min_value=1,
+        max_value=10000,
+        label="Calories per day",
+        widget=forms.NumberInput(attrs={
+            "min": "1", "max": "10000", "step": "50", "placeholder": "e.g. 2200"
+        }),
+    )

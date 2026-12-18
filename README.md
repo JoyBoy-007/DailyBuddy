@@ -1,6 +1,6 @@
-# MessMate — Mess Attendance Tracker
+# GymBuddy — Fitness & Nutrition Tracker
 
-A small Django app for recording whether you ate each meal in your mess. Built with Django and SQLite, with a responsive dashboard and Django admin.
+A Django app for tracking workouts, mess attendance, and meal nutrition in one place. Built with Django and SQLite, with a responsive dashboard and Django admin.
 
 ## Features
 
@@ -11,6 +11,8 @@ A small Django app for recording whether you ate each meal in your mess. Built w
 - **AI Food Photo Scanning**: Take a photo of your plate or upload an image. Gemini AI Vision analyzes your meal, detects dishes, portions, calories, and macros, and allows one-click bulk addition to your meal log.
 - **Weekly Menu Photo Analysis**: Upload a weekly mess menu photo and use vision AI to extract the seven-day, four-meal dish schedule.
 - **Planned Dishes Integration**: See mess menu dishes on your daily dashboard and click any dish to prefill your meal log.
+- **Workout Sessions**: Log a named workout by date, record strength exercises and individual sets with weight and reps, and track running or walking distance and duration.
+- **Guest Workout Logging**: Add workout sessions without an account; they are transferred to your account when you sign up or sign in from the same browser.
 - **Django Admin**: Manage users, attendance, food items, and nutrition database through the Django admin panel.
 
 ## Quick start

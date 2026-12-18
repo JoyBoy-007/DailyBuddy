@@ -4,17 +4,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mess Attendance</title>
-  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}">
+  <title>GymBuddy · Fitness &amp; Nutrition</title>
+  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
   <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}">
   <link rel="stylesheet" href="{% static 'attendance/google_calendar.css' %}">
 </head>
 <body>
-  <main class="shell">
+  <main class="shell" data-swipe-section="meals" data-swipe-date="{{ selected_date|date:'Y-m-d' }}">
     <header class="topbar">
-      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="Mess attendance home">
-        <span class="brand-mark">M</span><span>Mess<span class="brand-light">mate</span></span>
+      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="GymBuddy home">
+        <span class="brand-mark">G</span><span>Gym<span class="brand-light">Buddy</span></span>
       </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="is-active" href="{% url 'attendance:dashboard' %}">Meals</a>
+        <a href="{% url 'attendance:workouts' %}">Workouts</a>
+        <a href="{% url 'attendance:weekly_menu' %}">Weekly menu</a>
+      </nav>
       <div class="user-nav">
         {% if user.is_authenticated %}
           <span class="user-greeting">
@@ -40,6 +45,7 @@
         {% endif %}
       </div>
     </header>
+    <p class="swipe-hint">Swipe left or right to move between Meals, Workouts, and Weekly menu</p>
 
     {% if is_guest %}
       <aside class="guest-banner" role="status">
@@ -55,77 +61,9 @@
 
     <section class="intro">
       <p class="eyebrow">YOUR DAILY CHECK-IN</p>
-      <h1>Mess attendance</h1>
-      <p class="subtitle">A simple check-in for every meal. Unmarked meals on past days are skipped automatically.</p>
-      <!-- Google Calendar Widget -->
-      <section class="gcal-widget" aria-label="Calendar navigation">
-        <div class="gcal-toolbar">
-          <div class="gcal-toolbar-left">
-            <a class="gcal-btn-today {% if is_today_selected %}is-active{% endif %}" href="?date={{ today|date:'Y-m-d' }}" aria-label="Go to Today">Today</a>
-            <div class="gcal-nav-group">
-              <a class="gcal-icon-btn" href="?date={{ previous_date|date:'Y-m-d' }}" aria-label="Previous day" title="Previous day">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
-              </a>
-              <a class="gcal-icon-btn" href="?date={{ next_date|date:'Y-m-d' }}" aria-label="Next day" title="Next day">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
-              </a>
-            </div>
-            <button class="gcal-title-btn" id="gcal-toggle-picker" type="button" aria-expanded="false" aria-label="Toggle calendar month picker">
-              <span class="gcal-month-title">{{ selected_date|date:"F Y" }}</span>
-              <svg class="gcal-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>
-            </button>
-          </div>
-
-          <div class="gcal-toolbar-right">
-            <a class="gcal-week-nav" href="?date={{ previous_week_date|date:'Y-m-d' }}" title="Previous week">‹ Week</a>
-            <a class="gcal-week-nav" href="?date={{ next_week_date|date:'Y-m-d' }}" title="Next week">Week ›</a>
-            <button class="gcal-calendar-icon-btn" id="gcal-open-month" type="button" title="Open mini calendar" aria-label="Open mini calendar">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Google Calendar Week Strip -->
-        <div class="gcal-week-strip" role="tablist" aria-label="Days of this week">
-          {% for day in week_days %}
-          <a class="gcal-day-cell {% if day.is_selected %}is-selected{% endif %} {% if day.is_today %}is-today{% endif %}" 
-             href="?date={{ day.iso }}" 
-             role="tab" 
-             aria-selected="{% if day.is_selected %}true{% else %}false{% endif %}"
-             title="{{ day.date|date:'l, F j, Y' }}">
-            <span class="gcal-day-name">{{ day.weekday_short }}</span>
-            <span class="gcal-day-number">{{ day.day_number }}</span>
-            <span class="gcal-meal-dots" aria-label="{{ day.eaten_count }} meals eaten">
-              {% for dot in day.dots %}
-              <span class="gcal-dot {{ dot }}"></span>
-              {% endfor %}
-            </span>
-          </a>
-          {% endfor %}
-        </div>
-
-        <!-- Google Calendar Interactive Mini-Month Dropdown -->
-        <div class="gcal-picker-dropdown" id="gcal-picker-dropdown" hidden>
-          <div class="gcal-picker-header">
-            <span class="gcal-picker-month" id="gcal-picker-month-name">{{ selected_date|date:"F Y" }}</span>
-            <div class="gcal-picker-arrows">
-              <button class="gcal-icon-btn sm" id="gcal-picker-prev" type="button" aria-label="Previous month">
-                <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
-              </button>
-              <button class="gcal-icon-btn sm" id="gcal-picker-next" type="button" aria-label="Next month">
-                <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
-              </button>
-            </div>
-          </div>
-          <div class="gcal-picker-weekdays">
-            <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
-          </div>
-          <div class="gcal-picker-days" id="gcal-picker-grid"></div>
-          <div class="gcal-picker-footer">
-            <a class="gcal-picker-jump-today" href="?date={{ today|date:'Y-m-d' }}">Jump to Today</a>
-          </div>
-        </div>
-      </section>
+      <h1>Meals &amp; nutrition</h1>
+      <p class="subtitle">Track your mess attendance, food, and daily macros alongside your training.</p>
+      {% include "attendance/calendar_nav.html" %}
       <a class="menu-link" href="{% url 'attendance:weekly_menu' %}?week={{ menu_week_start|date:'Y-m-d' }}">{% if has_weekly_menu %}View or edit this week’s menu{% else %}+ Add this week’s menu{% endif %} <span aria-hidden="true">→</span></a>
     </section>
 
@@ -144,6 +82,23 @@
         <div class="macro-stat"><strong>{{ macro_totals.protein_g|floatformat:1 }} g</strong><span>Protein</span></div>
         <div class="macro-stat"><strong>{{ macro_totals.carbs_g|floatformat:1 }} g</strong><span>Carbs</span></div>
         <div class="macro-stat"><strong>{{ macro_totals.fat_g|floatformat:1 }} g</strong><span>Fat</span></div>
+      </div>
+      <div class="calorie-goal" id="calorie-target">
+        <div class="calorie-goal-info">
+          {% if calorie_target %}
+            <div class="calorie-goal-copy"><strong>Daily calorie target</strong><span>{{ macro_totals.calories|floatformat:0 }} / {{ calorie_target }} kcal</span></div>
+            <div class="calorie-goal-track" role="progressbar" aria-label="Calories toward daily target" aria-valuemin="0" aria-valuemax="{{ calorie_target }}" aria-valuenow="{{ macro_totals.calories|floatformat:0 }}"><span style="width:{{ calorie_progress }}%"></span></div>
+            <p class="calorie-goal-status">{% if calorie_over_target %}{{ calorie_over_amount|floatformat:0 }} kcal over target{% else %}{{ calorie_remaining|floatformat:0 }} kcal remaining{% endif %}</p>
+          {% else %}
+            <div class="calorie-goal-copy"><strong>Set a daily calorie target</strong><span>Track your intake against a goal</span></div>
+          {% endif %}
+        </div>
+        <form class="calorie-goal-form" method="post" action="{% url 'attendance:update_calorie_goal' %}">
+          {% csrf_token %}<input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+          <label class="visually-hidden" for="id_calorie_target">Daily calorie target in kcal</label>
+          {{ goal_form.calorie_target }}
+          <button type="submit">{% if calorie_target %}Update target{% else %}Set target{% endif %}</button>
+        </form>
       </div>
     </section>
 
@@ -299,5 +254,6 @@
       });
     })();
   </script>
+  <script src="{% static 'attendance/section_swipe.js' %}?v=1" defer></script>
 </body>
 </html>

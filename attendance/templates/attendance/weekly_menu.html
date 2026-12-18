@@ -4,16 +4,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Weekly menu · MessMate</title>
-  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}">
+  <title>Weekly menu · GymBuddy</title>
+  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
   <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}">
 </head>
 <body>
-  <main class="shell menu-shell">
+  <main class="shell menu-shell" data-swipe-section="menu" data-swipe-week="{{ week_start|date:'Y-m-d' }}">
     <header class="topbar">
-      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="Mess attendance home">
-        <span class="brand-mark">M</span><span>Mess<span class="brand-light">mate</span></span>
+      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="GymBuddy home">
+        <span class="brand-mark">G</span><span>Gym<span class="brand-light">Buddy</span></span>
       </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="{% url 'attendance:dashboard' %}">Meals</a>
+        <a href="{% url 'attendance:workouts' %}">Workouts</a>
+        <a class="is-active" href="{% url 'attendance:weekly_menu' %}">Weekly menu</a>
+      </nav>
       <div class="user-nav">
         {% if user.is_authenticated %}
           <span class="user-greeting">
@@ -39,6 +44,7 @@
         {% endif %}
       </div>
     </header>
+    <p class="swipe-hint">Swipe left or right to move between Meals, Workouts, and Weekly menu</p>
     <a class="back-link" href="{% url 'attendance:dashboard' %}?date={{ week_start|date:'Y-m-d' }}">← Back to attendance</a>
     {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
 
@@ -87,5 +93,6 @@
     </form>
     <footer><span>This menu repeats for the selected week only.</span><span>Always review photo analysis before saving.</span></footer>
   </main>
+  <script src="{% static 'attendance/section_swipe.js' %}?v=1" defer></script>
 </body>
 </html>

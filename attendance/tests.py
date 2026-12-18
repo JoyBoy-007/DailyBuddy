@@ -259,6 +259,31 @@ class PhotoNutritionTests(TestCase):
 
 
 class AuthTests(TestCase):
+    def test_signup_requires_unique_email_case_insensitively(self):
+        User.objects.create_user(
+            username="emailowner", email="student@hostel.edu", password="ValidPassword123!"
+        )
+        response = self.client.post(reverse("attendance:signup"), {
+            "username": "secondstudent",
+            "email": "STUDENT@HOSTEL.EDU",
+            "password1": "ValidPassword123!",
+            "password2": "ValidPassword123!",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(User.objects.filter(email__iexact="student@hostel.edu").count(), 1)
+        self.assertTrue(response.context["form"].has_error("email"))
+
+    def test_login_accepts_email_address(self):
+        user = User.objects.create_user(
+            username="emailuser", email="emailuser@hostel.edu", password="ValidPassword123!"
+        )
+        response = self.client.post(reverse("attendance:login"), {
+            "username": "EMAILUSER@HOSTEL.EDU",
+            "password": "ValidPassword123!",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+
     def test_anonymous_user_can_access_dashboard_directly_without_login(self):
         response = self.client.get(reverse("attendance:dashboard"))
         self.assertEqual(response.status_code, 200)
@@ -379,9 +404,9 @@ class AuthTests(TestCase):
         self.assertEqual(dash_b.context["macro_totals"]["calories"], Decimal("0"))
         self.assertEqual(dash_b.context["food_count"], 0)
 
-        # User B creates attendance for the same day and meal without collision
-        att_b = MealAttendance.objects.create(
-            user=user_b, date=date(2026, 11, 20), meal="LUNCH", status="SKIPPED"
+        # Visiting a past date auto-marks its unmarked meals as skipped.
+        att_b = MealAttendance.objects.get(
+            user=user_b, date=date(2026, 11, 20), meal="LUNCH"
         )
         self.assertEqual(att_b.status, "SKIPPED")
         self.assertEqual(att_a.status, "EATEN")
