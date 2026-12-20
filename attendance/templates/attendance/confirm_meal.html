@@ -1,0 +1,38 @@
+<dialog class="confirm-meal" id="confirm-{{ meal.key }}" aria-labelledby="question-{{ meal.key }}">
+  <form method="post" action="{% url 'attendance:update' %}">
+    {% csrf_token %}
+    <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    <input type="hidden" name="meal" value="{{ meal.key }}">
+    <input type="hidden" name="status" value="EATEN">
+    <p class="eyebrow">{{ meal.label|upper }} · {{ selected_date|date:"D, M j" }}</p>
+    <h2 id="question-{{ meal.key }}">Did you eat only from the menu?</h2>
+    {% if meal.options %}
+      <input type="hidden" name="menu_snapshot" value="{{ meal.planned_dishes }}">
+      <p>Choose what you ate and adjust the number of servings.</p>
+      {% for option in meal.options %}
+        {% if option.manual %}
+          <p>{{ option.name }} · Already logged manually</p>
+        {% else %}
+          <label class="dish-row">
+            <input type="checkbox" name="dish" value="{{ forloop.counter0 }}" {% if option.selected %}checked{% endif %} aria-label="Include {{ option.name }}">
+            <span>{{ option.name }}</span>
+            <input type="number" name="amount_{{ forloop.counter0 }}" min="0.01" max="50" step="0.01" required value="{{ option.amount|stringformat:'s' }}" {% if not option.selected %}disabled{% endif %} aria-label="{{ option.name }} servings">
+          </label>
+        {% endif %}
+      {% endfor %}
+      <p>Estimates use the local food list. Other dish names and portions may be sent to Gemini.</p>
+      <p class="selection-error" role="alert" hidden>Select a dish or log your food manually.</p>
+    {% else %}
+      <p>No menu is saved for this meal. You can mark it eaten without adding foods or enter them yourself.</p>
+    {% endif %}
+    {% if meal.has_imports %}<p>{% if meal.options %}Saving replaces previous menu items.{% else %}Marking eaten keeps existing items.{% endif %} Manual logging clears menu items. Foods added by hand stay saved.</p>{% endif %}
+    {% if meal.options %}
+      <button class="yes" name="source" value="menu">Yes, log selected dishes</button>
+    {% else %}
+      <button class="yes" name="source" value="attendance">Yes, mark eaten only</button>
+    {% endif %}
+    <button name="source" value="manual" formnovalidate>No, I’ll log my food</button>
+    <button class="cancel" type="button" autofocus>Cancel</button>
+  </form>
+  <p class="saving" role="status" hidden>Saving your meal…</p>
+</dialog>

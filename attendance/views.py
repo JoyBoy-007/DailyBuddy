@@ -8,6 +8,8 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.db import transaction
+from . import menu_log, workout_log
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,7 +18,7 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 
 from .forms import (
     CardioActivityForm, LoginForm, MealFoodForm, NutritionGoalForm, SignUpForm,
-    StrengthActivityForm, WeeklyMenuPhotoForm, WorkoutSessionForm,
+    StrengthActivityForm, WeeklyMenuPhotoForm, WorkoutSessionForm, WorkoutSetForm, LapForm,
 )
 from .menu_analysis import MenuAnalysisError, analyze_menu_photo
 from .local_nutrition import NutritionLookupError, calculate_macros, analyze_food_photo
@@ -287,6 +289,8 @@ def dashboard(request):
             "saved_food_count": len(food_items),
             "food_totals": food_totals,
             "planned_dishes": menu_entries.get((selected_date.weekday(), meal.value), ""),
+            "options": menu_log.choices(menu_entries.get((selected_date.weekday(), meal.value), ""), food_items),
+            "has_imports": any(food.menu_servings for food in food_items),
         })
 
     eaten_count = sum(item["status"] == MealAttendance.Status.EATEN for item in meals)
@@ -317,6 +321,7 @@ def dashboard(request):
         "eaten_count": eaten_count,
         "skipped_count": skipped_count,
         "unmarked_count": len(meals) - marked_count,
+        "marked_count": marked_count,
         "progress_width": eaten_count * 25,
         "attendance_percent": round(eaten_count / marked_count * 100) if marked_count else None,
         "macro_totals": macro_totals,
@@ -352,19 +357,45 @@ def update_attendance(request):
         MealAttendance.objects.filter(**owner_filter, date=selected_date, meal=meal).delete()
         messages.success(request, "Meal set to Not Marked.")
     elif status in MealAttendance.Status.values:
-        owner_filter = _get_owner_filter(request)
-        owner_defaults = _get_owner_defaults(request)
-        record = MealAttendance.objects.filter(**owner_filter, date=selected_date, meal=meal).first()
-        if record:
-            record.status = status
-            record.save()
-        else:
-            MealAttendance.objects.create(
-                **owner_defaults,
-                date=selected_date,
-                meal=meal,
-                status=status,
+        destination = f"/?date={selected_date.isoformat()}"
+        mode = request.POST.get("source") if status == "EATEN" else "skip"
+        items, missing = [], []
+        if mode == "menu":
+            dishes = WeeklyMenuEntry.objects.filter(
+                menu__week_start=selected_date - timedelta(days=selected_date.weekday()),
+                day_of_week=selected_date.weekday(), meal=meal,
+            ).values_list("dishes", flat=True).first()
+            try:
+                current = MealAttendance.objects.filter(
+                    **_get_owner_filter(request), date=selected_date, meal=meal
+                ).first()
+                items, missing = menu_log.prepare_items(
+                    request.POST, dishes, current.foods.all() if current else []
+                )
+            except ValueError as error:
+                messages.error(request, str(error))
+                return redirect(destination)
+        elif status == "EATEN" and mode not in ("manual", "attendance"):
+            messages.error(request, "Please confirm whether you ate from the menu.")
+            return redirect(destination)
+
+        with transaction.atomic():
+            record, _ = MealAttendance.objects.update_or_create(
+                **_get_owner_filter(request), date=selected_date, meal=meal,
+                defaults={"status": status}, create_defaults={**_get_owner_defaults(request), "status": status},
             )
+            if mode != "attendance":
+                record.foods.filter(menu_servings__isnull=False).delete()
+                existing = {name.casefold() for name in record.foods.values_list("name", flat=True)}
+                for item in items:
+                    if item.name.casefold() not in existing:
+                        item.attendance = record
+                        item.save()
+        if missing:
+            messages.warning(request, "No nutrition estimate for " + ", ".join(missing)
+                             + ". These count as zero. Remove and re-add with manual values.")
+        if mode == "manual" or missing:
+            return redirect("attendance:meal_foods", attendance_id=record.pk)
         messages.success(request, "Attendance saved.")
     else:
         messages.error(request, "Choose Eaten, Skipped, or Not Marked.")
@@ -648,63 +679,50 @@ def workouts(request):
         action = request.POST.get("action")
         if action == "create_session":
             session_form = WorkoutSessionForm(request.POST)
-            if session_form.is_valid():
-                workout = WorkoutSession.objects.create(
-                    **owner_defaults,
-                    date=session_form.cleaned_data["date"],
-                    title=session_form.cleaned_data["title"],
-                    notes=session_form.cleaned_data["notes"],
-                )
-                messages.success(request, "Workout session created. Add your exercises or cardio below.")
-                return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}")
-        elif action == "add_strength":
+            kind = request.POST.get("kind")
+            first = None
+            if kind == WorkoutActivity.Kind.STRENGTH:
+                first = strength_form = StrengthActivityForm(request.POST)
+            elif kind in (WorkoutActivity.Kind.RUNNING, WorkoutActivity.Kind.WALKING):
+                first = cardio_form = CardioActivityForm(request.POST)
+            if session_form.is_valid() and (first is None or first.is_valid()):
+                with transaction.atomic():
+                    workout = WorkoutSession.objects.create(
+                        **owner_defaults,
+                        date=session_form.cleaned_data["date"],
+                        title=session_form.cleaned_data["title"],
+                        notes=session_form.cleaned_data["notes"],
+                    )
+                    if first is not None:
+                        workout_log.log_activity(workout, first.cleaned_data)
+                messages.success(request, "Workout created.")
+                return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}#session-{workout.pk}")
+        elif action in ("add_strength", "add_cardio"):
             workout = get_object_or_404(WorkoutSession, pk=request.POST.get("session_id"), **owner_filter)
-            strength_form = StrengthActivityForm(request.POST)
-            if strength_form.is_valid():
-                activity = WorkoutActivity.objects.create(
-                    session=workout,
-                    kind=WorkoutActivity.Kind.STRENGTH,
-                    name=strength_form.cleaned_data["name"],
+            form = StrengthActivityForm(request.POST) if action == "add_strength" else CardioActivityForm(request.POST)
+            if form.is_valid():
+                activity = workout_log.log_activity(workout, form.cleaned_data)
+                return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}#activity-{activity.pk}")
+            messages.error(request, form.errors.as_text())
+        elif action in ("add_set", "add_lap"):
+            strength = action == "add_set"
+            kinds = [WorkoutActivity.Kind.STRENGTH] if strength else [
+                WorkoutActivity.Kind.RUNNING, WorkoutActivity.Kind.WALKING
+            ]
+            form = WorkoutSetForm(request.POST) if strength else LapForm(request.POST)
+            with transaction.atomic():
+                activity = get_object_or_404(
+                    WorkoutActivity.objects.select_for_update().filter(
+                        session__in=WorkoutSession.objects.filter(**owner_filter)
+                    ), pk=request.POST.get("activity_id"), kind__in=kinds,
                 )
-                WorkoutSet.objects.create(
-                    activity=activity, set_number=1,
-                    weight_kg=strength_form.cleaned_data["weight_kg"],
-                    reps=strength_form.cleaned_data["reps"],
-                )
-                messages.success(request, f"{activity.name} set logged.")
-                return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}")
-            messages.error(request, "Enter an exercise name, a non-negative weight, and at least one rep.")
-        elif action == "add_set":
-            activity = get_object_or_404(
-                WorkoutActivity.objects.filter(session__in=WorkoutSession.objects.filter(**owner_filter)),
-                pk=request.POST.get("activity_id"), kind=WorkoutActivity.Kind.STRENGTH,
-            )
-            strength_form = StrengthActivityForm(request.POST)
-            if strength_form.is_valid():
-                set_number = activity.sets.count() + 1
-                WorkoutSet.objects.create(
-                    activity=activity, set_number=set_number,
-                    weight_kg=strength_form.cleaned_data["weight_kg"],
-                    reps=strength_form.cleaned_data["reps"],
-                )
-                messages.success(request, f"Set {set_number} added to {activity.name}.")
-                return redirect(f"{reverse('attendance:workouts')}?date={activity.session.date.isoformat()}")
-            messages.error(request, "Enter a non-negative weight and at least one rep for the new set.")
-        elif action == "add_cardio":
-            workout = get_object_or_404(WorkoutSession, pk=request.POST.get("session_id"), **owner_filter)
-            cardio_form = CardioActivityForm(request.POST)
-            if cardio_form.is_valid():
-                kind = cardio_form.cleaned_data["kind"]
-                activity = WorkoutActivity.objects.create(
-                    session=workout,
-                    kind=kind,
-                    name=WorkoutActivity.Kind(kind).label,
-                    distance_km=cardio_form.cleaned_data["distance_km"],
-                    duration_minutes=cardio_form.cleaned_data["duration_minutes"],
-                )
-                messages.success(request, f"{activity.name} logged.")
-                return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}")
-            messages.error(request, "Choose running or walking and enter a distance and duration.")
+                if form.is_valid():
+                    if strength:
+                        workout_log.add_sets(activity, form.cleaned_data)
+                    elif not workout_log.add_laps(activity, form.cleaned_data):
+                        messages.error(request, "This would exceed 24 hours or 99,999 km for one activity.")
+                    return redirect(f"{reverse('attendance:workouts')}?date={activity.session.date.isoformat()}#activity-{activity.pk}")
+                messages.error(request, form.errors.as_text())
         elif action == "delete_session":
             workout = get_object_or_404(WorkoutSession, pk=request.POST.get("session_id"), **owner_filter)
             workout.delete()
@@ -744,7 +762,7 @@ def workouts(request):
         })
 
     sessions = WorkoutSession.objects.filter(**owner_filter, date=selected_date).prefetch_related(
-        "activities__sets"
+        "activities__sets", "activities__laps"
     )
     return render(request, "attendance/workouts.html", {
         "selected_date": selected_date,

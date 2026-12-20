@@ -1,8 +1,10 @@
 from django.urls import path
 from . import views
+from .friends import friends
 
 app_name = "attendance"
 urlpatterns = [
+    path("friends/", friends, name="friends"),
     path("", views.dashboard, name="dashboard"),
     path("signup/", views.signup_view, name="signup"),
     path("login/", views.login_view, name="login"),

@@ -26,14 +26,14 @@ class AttendanceDashboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["unmarked_count"], 4)
         self.assertEqual(len(response.context["week_days"]), 7)
-        self.assertContains(response, "Not Marked")
+        self.assertContains(response, "Not marked yet", count=4)
         self.assertContains(response, "Daily macros")
         self.assertContains(response, "gcal-widget")
         self.assertContains(response, "Today")
 
     def test_mark_and_change_status_keeps_one_record_per_date_and_meal(self):
         url = reverse("attendance:update")
-        data = {"date": "2026-11-03", "meal": "BREAKFAST", "status": "EATEN"}
+        data = {"date": "2026-11-03", "meal": "BREAKFAST", "status": "EATEN", "source": "attendance"}
         self.client.post(url, data)
         self.client.post(url, {**data, "status": "SKIPPED"})
         self.assertEqual(MealAttendance.objects.filter(user=self.user).count(), 1)
@@ -300,7 +300,7 @@ class AuthTests(TestCase):
 
         # Mark lunch
         res = self.client.post(reverse("attendance:update"), {
-            "date": "2026-11-20", "meal": "LUNCH", "status": "EATEN"
+            "date": "2026-11-20", "meal": "LUNCH", "status": "EATEN", "source": "attendance"
         })
         self.assertEqual(res.status_code, 302)
         att = MealAttendance.objects.get(session_key=session_key, user__isnull=True, date="2026-11-20", meal="LUNCH")

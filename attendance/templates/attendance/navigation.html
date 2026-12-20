@@ -1,0 +1,13 @@
+<nav class="site-nav" aria-label="Main navigation">
+  <a {% if section == 'meals' %}class="is-active" aria-current="page"{% endif %} href="{% url 'attendance:dashboard' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v5a4 4 0 0 0 8 0V3M8 3v18M20 21V3q-5 3-5 11h5"/></svg>Meals
+  </a>
+  <a {% if section == 'workouts' %}class="is-active" aria-current="page"{% endif %} href="{% url 'attendance:workouts' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2m4 0h8m4 0h2"/><rect x="4" y="6" width="4" height="12" rx="1.5"/><rect x="16" y="6" width="4" height="12" rx="1.5"/></svg>Workouts
+  </a>
+  {% if user.is_authenticated %}
+  <a {% if section == 'friends' %}class="is-active" aria-current="page"{% endif %} href="{% url 'attendance:friends' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg>Friends
+  </a>
+  {% endif %}
+</nav>

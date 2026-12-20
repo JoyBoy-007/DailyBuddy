@@ -51,6 +51,7 @@ class MealAttendance(models.Model):
 
 
 class MealFood(models.Model):
+    menu_servings = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     attendance = models.ForeignKey(
         MealAttendance, related_name="foods", on_delete=models.CASCADE
     )
@@ -236,8 +237,33 @@ class WorkoutActivity(models.Model):
     class Meta:
         ordering = ["created_at", "id"]
 
+    @property
+    def elapsed(self):
+        laps = list(self.laps.all())
+        seconds = sum(lap.seconds for lap in laps) if laps else (self.duration_minutes or 0) * 60
+        return f"{seconds // 60}:{seconds % 60:02d}"
+
+    @property
+    def total_reps(self):
+        return sum(row.reps for row in self.sets.all())
+
     def __str__(self):
         return f"{self.name} — {self.session.title}"
+
+
+class WorkoutLap(models.Model):
+    activity = models.ForeignKey(WorkoutActivity, related_name="laps", on_delete=models.CASCADE)
+    distance_km = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0)])
+    seconds = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    prior_total = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["id"]
+
+    @property
+    def elapsed(self):
+        minutes, seconds = divmod(self.seconds, 60)
+        return f"{minutes}:{seconds:02d}"
 
 
 class WorkoutSet(models.Model):
@@ -258,3 +284,17 @@ class WorkoutSet(models.Model):
 
     def __str__(self):
         return f"Set {self.set_number}: {self.weight_kg} kg × {self.reps}"
+
+
+class Friendship(models.Model):
+    # Canonical order prevents duplicate requests in either direction.
+    lower = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    higher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    sent_by_lower = models.BooleanField()
+    accepted = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(lower__lt=models.F("higher")), name="ordered_friend_pair"),
+            models.UniqueConstraint(fields=["lower", "higher"], name="unique_friend_pair"),
+        ]

@@ -1,0 +1,73 @@
+.meal-strip {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 20px 22px 14px;
+  margin-bottom: 14px;
+  border-radius: 19px;
+  color: white;
+  background: radial-gradient(ellipse at 95% 0%, #28795f, transparent 73%), #103c33;
+}
+.place-setting {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(42%, 206px);
+  top: -9px;
+  right: 23%;
+  color: #94f6ba45;
+  mask-image: linear-gradient(black 44%, transparent 81%);
+}
+@media (max-width: 520px) {
+  .place-setting { top: -12px; right: -12px; opacity: .7; }
+}
+.meal-strip .meal-heading strong {
+  color: #dcffed;
+  background: #ffffff12;
+  border: 1px solid #ffffff24;
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 5px 11px;
+}
+@media (max-width: 520px) {
+  .meal-strip .meal-heading strong { background: #17533ff0; }
+}
+.meal-stops { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; margin-top: 12px; }
+.meal-stops a {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 3px 8px;
+  text-decoration: none;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+  --track: #ffffff38;
+  --status: #c1dbd3;
+}
+.meal-stops a:hover, .meal-stops a:focus-visible { background: #ffffff15; outline-color: #adffda; }
+.meal-stops a::before { content: ""; width: 100%; height: 7px; margin-bottom: 8px; border-radius: 6px; background: var(--track); }
+.meal-stops .stop-eaten { --track: #7eecb7; --status: #99facb; }
+.meal-stops .stop-skipped { --track: #f7bc68; --status: #ffda9f; }
+.meal-stops small { font-size: 12px; font-weight: 500; }
+:root[data-theme] .overview .meal-section .meal-strip .meal-stops small { color: var(--status); }
+.overview .meal-icon { width: 56px; height: 56px; border-radius: 17px; }
+.dish-art { width: 41px; height: 41px; filter: drop-shadow(0 2px 1px #24170f18); }
+.overview .meal-card { scroll-margin-top: 14px; gap: 15px; }
+.overview .meal-card:target { border-color: var(--green); box-shadow: 0 0 0 3px var(--mint); }
+.overview .meal-info h3 { margin-bottom: 3px; font-weight: 800; letter-spacing: -.3px; }
+.overview .meal-actions { gap: 7px; }
+.overview .choice { font-weight: 700; height: 40px; }
+@media(max-width: 680px) {
+  .meal-strip { padding: 16px 10px 9px; }
+  .meal-strip .meal-heading { padding: 0 5px; }
+  .day-layout .meal-strip h2 { font-size: 17px; }
+  .meal-strip .meal-heading strong { font-size: 11px; padding: 4px 7px; }
+  .meal-stops { gap: 2px; }
+  .meal-stops a { font-size: clamp(11px,3.2vw,14px); }
+  .meal-stops small { font-size: clamp(10px,2.8vw,12px); }
+  .overview .meal-icon { width: 48px; height: 48px; border-radius: 14px; }
+  .dish-art { width: 36px; height: 36px; }
+  .overview .meal-card { gap: 11px; }
+}

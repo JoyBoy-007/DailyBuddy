@@ -1,0 +1,32 @@
+<section class="nutrition-panel" aria-label="Nutrition totals">
+  <h2>Daily calories</h2>
+  <div class="energy-ring{% if calorie_over_target %} over{% endif %}">
+    <svg viewBox="0 0 180 180" aria-hidden="true">
+      <circle cx="90" cy="90" r="79"/>
+      <circle cx="90" cy="90" r="79" pathLength="100" stroke-dasharray="{{ calorie_progress }} 100" transform="rotate(-90 90 90)"/>
+    </svg>
+    <strong>{{ macro_totals.calories|floatformat:0 }}</strong>
+    <span>{% if calorie_target %}of {{ calorie_target }} kcal{% else %}kcal logged{% endif %}</span>
+  </div>
+  {% if calorie_target %}
+    <p class="target-status">{% if calorie_over_target %}{{ calorie_over_amount|floatformat:0 }} kcal over target{% elif calorie_remaining %}{{ calorie_remaining|floatformat:0 }} kcal remaining{% else %}Target reached{% endif %}</p>
+  {% endif %}
+  <details id="calorie-target" {% if not calorie_target %}open{% endif %}>
+    <summary>{% if calorie_target %}Edit{% else %}Set{% endif %} calorie target</summary>
+    <form class="calorie-goal-form" method="post" action="{% url 'attendance:update_calorie_goal' %}">
+      {% csrf_token %}<input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+      <label class="visually-hidden" for="id_calorie_target">Daily calorie target in kcal</label>
+      {{ goal_form.calorie_target }}
+      <button type="submit">{% if calorie_target %}Update target{% else %}Set target{% endif %}</button>
+    </form>
+  </details>
+  <div class="macro-breakdown">
+    <h2>Daily macros</h2>
+    <dl>
+      <div><dt>Protein</dt><dd>{{ macro_totals.protein_g|floatformat:1 }} g</dd></div>
+      <div><dt>Carbs</dt><dd>{{ macro_totals.carbs_g|floatformat:1 }} g</dd></div>
+      <div><dt>Fat</dt><dd>{{ macro_totals.fat_g|floatformat:1 }} g</dd></div>
+    </dl>
+    <small>{{ food_count }} food item{{ food_count|pluralize }} logged</small>
+  </div>
+</section>

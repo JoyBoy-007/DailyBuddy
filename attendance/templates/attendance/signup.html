@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Create Account · DailyBuddy</title>
-  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
+  {% include "attendance/theme_head.html" %}
   <style>
     .auth-divider { display: flex; align-items: center; text-align: center; margin: 18px 0; color: #98a59e; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
     .auth-divider::before, .auth-divider::after { content: ''; flex: 1; border-bottom: 1px solid #e7ece8; }
@@ -20,6 +20,7 @@
       <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
         <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
       </a>
+      {% include "attendance/theme_switch.html" %}
     </header>
 
     {% if messages %}

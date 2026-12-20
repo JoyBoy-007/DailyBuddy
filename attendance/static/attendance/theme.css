@@ -1,0 +1,197 @@
+/* The active sun or moon sits on a sliding disc. */
+.theme-switch:not([hidden]) {
+  --disc: #197354;
+  --symbol: #fff;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  color: #63756c;
+  cursor: pointer;
+}
+.theme-switch::before {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--disc);
+}
+.theme-switch svg {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.theme-switch[aria-checked="true"]::before { transform: translateX(100%); }
+.theme-switch[aria-checked="false"] svg:first-child,
+.theme-switch[aria-checked="true"] svg:last-child { color: var(--symbol); }
+.theme-switch:not([hidden]):hover { border-color: var(--green); }
+.theme-switch:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .theme-switch::before { transition: transform .18s ease; }
+  .theme-switch svg { transition: color .18s ease; }
+}
+.auth-shell .topbar { position: relative; }
+.auth-shell .theme-switch { position: absolute; right: 0; }
+.topbar .user-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 840px) {
+  .shell > .topbar { flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 6px; }
+  .topbar .site-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+    margin: 4px 0 0;
+    padding-top: 5px;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 570px) {
+  .topbar .user-nav { gap: 5px; }
+  .topbar .guest-indicator-pill, .topbar .user-name, .topbar .auth-btn-save svg { display: none; }
+  .topbar .user-greeting { padding: 4px; }
+  .topbar :is(.admin-link, .auth-link, .auth-logout-btn, .auth-btn-save) { padding-inline: 7px; }
+}
+@media (max-width: 400px) {
+  .topbar .brand { gap: 6px; font-size: 15px; }
+  .topbar .user-greeting { display: none; }
+  .topbar .user-nav { flex-wrap: wrap; }
+  .topbar :is(.auth-link, .auth-btn-save, .admin-link) { padding-inline: 4px; font-size: 11px; }
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0e1716;
+  --paper: #172321;
+  --line: #334542;
+  --ink: #ecf5f1;
+  --muted: #a6bab3;
+  --green: #7de1b5;
+  --green-dark: #a2f2ce;
+  --mint: #203f34;
+  --amber: #f2c379;
+  --amber-bg: #3c3020;
+  --red: #ffaaa0;
+  --red-bg: #442927;
+  --raised: #23322f;
+  --highlight: #2b5142;
+  --on-accent: #0c3024;
+}
+
+/* Keep the existing day styles and use the same palette across all sections. */
+:root[data-theme="night"] .theme-switch {
+  --disc: var(--green);
+  --symbol: var(--on-accent);
+  color: var(--muted);
+}
+:root[data-theme="night"] :is(
+  .brand-light, .eyebrow, .site-nav a, .auth-logout-btn, .guest-banner-sub, .guest-indicator-pill,
+  .timezone, .meal-info p, .pill-unmarked, .choice, .clear-choice, footer, .swipe-hint,
+  .field-help, .food-macros, .food-macros span, .macro-lookup-status, .menu-review-note,
+  .menu-upload-form input[type=file], .auth-divider, .workout-footer, .session-date, .activity-type,
+  .session-heading p, .session-empty, .activity-delete, .delete-session-form button, .set-row,
+  .cardio-stats, .card-copy, .workout-empty p, .planned-dishes span
+) { color: var(--muted); }
+:root[data-theme="night"] :is(
+  .guest-banner, .food-field label, .auth-field label, .menu-entry, .food-macros strong,
+  .add-set-form label, .activity-form label, .session-form label, .set-row strong
+) { color: var(--ink); }
+:root[data-theme="night"] :is(
+  .user-greeting, .auth-logout-btn, .guest-banner, .macro-summary, .food-card, .food-item,
+  .menu-day-card, .menu-upload-card, .menu-file-label, .planned-foods-note, .auth-card,
+  .session-card, .new-session-card, .workout-empty, .workout-datebar
+) { background: var(--paper); border-color: var(--line); }
+:root[data-theme="night"] :is(
+  .guest-indicator-pill, .pill-unmarked, .choice, .food-action-photo, .photo-fill-single,
+  .photo-discard-single, .remove-food, .set-row, .calorie-goal-track, .admin-link:hover
+) { background: var(--raised); }
+:root[data-theme="night"] :is(
+  .macro-stat, .activity-card, .empty-foods, .photo-preview-box, .date-picker input,
+  .food-field input, .menu-entry input, .auth-field input, .calorie-goal-form input,
+  .add-set-form input, .activity-form input, .activity-form select, .session-form input
+) { background: var(--bg); color: var(--ink); border-color: var(--line); }
+:root[data-theme="night"] :is(input, select):focus {
+  border-color: var(--green);
+  outline-color: var(--highlight);
+}
+:root[data-theme="night"] input::placeholder { color: #91a6a0; }
+:root[data-theme="night"] .auth-divider::before,
+:root[data-theme="night"] .auth-divider::after { border-color: var(--line); }
+:root[data-theme="night"] :is(
+  .workout-footer, .activity-form, .session-heading, .add-set-form, .site-nav
+) { border-color: var(--line); }
+:root[data-theme="night"] :is(
+  .brand-mark, .auth-btn, .save-food, .photo-analyze-btn, .photo-add-all-btn,
+  .auth-submit-btn, .primary-submit, .date-button
+) { background: var(--green); color: var(--on-accent); }
+:root[data-theme="night"] :is(
+  .auth-btn, .save-food, .photo-analyze-btn, .photo-add-all-btn, .auth-submit-btn,
+  .primary-submit, .date-button
+):hover { background: var(--green-dark); }
+:root[data-theme="night"] :is(
+  .site-nav a.is-active, .site-nav a:hover, .message, .auth-guest-btn, .new-session-icon,
+  .small-submit, .empty-mark, .workout-today, .eaten-choice.selected, .eaten-choice:hover,
+  .photo-cta-btn, .photo-add-single, .photo-detected-tag, .calculate-food, .food-photo-pill
+) { background: var(--mint); color: var(--green); border-color: #386953; }
+:root[data-theme="night"] :is(
+  .small-submit, .photo-fill-single, .photo-add-single, .auth-guest-btn, .calculate-food,
+  .food-photo-pill, .photo-cta-btn, .planned-food-chip, .calorie-goal-form button
+):hover { background: var(--highlight); color: var(--green-dark); border-color: var(--green); }
+:root[data-theme="night"] :is(.form-error, .activity-delete:hover, .delete-session-form button:hover) { color: var(--red); }
+:root[data-theme="night"] :is(.message.error, .auth-logout-btn:hover, .remove-food:hover, .photo-discard-single:hover) {
+  color: var(--red); background: var(--red-bg); border-color: #804943;
+}
+
+/* Meals and nutrition */
+:root[data-theme="night"] .guest-banner { border-left-color: var(--green); }
+:root[data-theme="night"] :is(.summary, .food-total) { background: #1b4035; }
+:root[data-theme="night"] .food-total .macro-stat { background: #ffffff12; }
+:root[data-theme="night"] .meal-card:is(:hover, :focus-within) { border-color: #507567; }
+:root[data-theme="night"] .icon-breakfast { color: var(--amber); background: var(--amber-bg); }
+:root[data-theme="night"] .icon-lunch { color: var(--green); background: var(--mint); }
+:root[data-theme="night"] .icon-snacks { color: #d9aaf9; background: #382847; }
+:root[data-theme="night"] .icon-dinner { color: #acbcff; background: #263452; }
+:root[data-theme="night"] .skipped-choice:is(.selected, :hover) {
+  background: var(--amber-bg); color: var(--amber); border-color: #836431;
+}
+:root[data-theme="night"] .planned-dishes { color: var(--ink) !important; }
+:root[data-theme="night"] .macro-lookup-status.lookup-error { color: var(--amber); }
+:root[data-theme="night"] :is(.cardio-stats strong, .workout-footer a) { color: var(--green); }
+
+/* Calendar and its month picker */
+:root[data-theme="night"] :is(.gcal-widget, .gcal-btn-today, .gcal-calendar-icon-btn, .gcal-picker-dropdown) {
+  background: var(--paper); border-color: var(--line); color: var(--ink);
+}
+:root[data-theme="night"] :is(.gcal-week-strip, .gcal-picker-footer) { border-color: var(--line); }
+:root[data-theme="night"] :is(.gcal-icon-btn, .gcal-day-name, .gcal-picker-weekdays, .gcal-week-nav) { color: var(--muted); }
+:root[data-theme="night"] .gcal-caret { fill: var(--muted); }
+:root[data-theme="night"] :is(.gcal-day-number, .gcal-month-title, .gcal-picker-month, .gcal-picker-day) { color: var(--ink); }
+:root[data-theme="night"] .gcal-picker-day.other-month { color: #849992; }
+:root[data-theme="night"] .gcal-dot.unmarked { background: #536a63; }
+:root[data-theme="night"] .gcal-dot.eaten { background: var(--green); }
+:root[data-theme="night"] :is(
+  .gcal-icon-btn, .gcal-title-btn, .gcal-week-nav, .gcal-btn-today, .gcal-calendar-icon-btn,
+  .gcal-picker-day, .gcal-day-cell
+):hover { background: var(--raised); color: var(--green); border-color: var(--line); }
+:root[data-theme="night"] .gcal-day-cell:hover .gcal-day-number { background: var(--highlight); }
+:root[data-theme="night"] :is(.gcal-day-cell.is-today .gcal-day-name, .gcal-picker-jump-today, .gcal-picker-day.today) {
+  color: var(--green); border-color: var(--green);
+}
+:root[data-theme="night"] :is(.gcal-btn-today.is-active, .gcal-day-cell.is-today .gcal-day-number) {
+  background: var(--mint); border-color: #386953; color: var(--green);
+}
+:root[data-theme="night"] .gcal-day-cell.is-selected .gcal-day-number {
+  background: var(--green); color: var(--on-accent);
+}
+:root[data-theme="night"] .gcal-picker-day.selected {
+  background: var(--green) !important; color: var(--on-accent) !important;
+}

@@ -1,0 +1,155 @@
+.shell { max-width: 1100px; padding-top: 20px; }
+.shell .topbar { padding-bottom: 16px; height: auto; border-bottom: 1px solid var(--line); }
+.topbar .site-nav a { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
+.site-nav svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.shell .brand { font-size: 19px; }
+.shell .brand-mark { border-radius: 12px 12px 12px 4px; }
+.overview .overview-intro { padding: 30px 0 20px; }
+.overview-title, .meal-heading, .macro-breakdown dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.overview-title .eyebrow { color: var(--green); font-size: 11px; margin-bottom: 5px; text-transform: uppercase; }
+.overview-title h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -1.3px; }
+.overview-title .menu-link { margin: 0; padding: 11px 14px; border-radius: 10px; background: var(--mint); }
+.overview-title .menu-link:hover { box-shadow: inset 0 0 0 1px var(--green); }
+.shell .gcal-widget, .nutrition-panel, .overview .meal-card {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: 0 4px 14px #0c302405;
+  border-radius: 16px;
+}
+.overview .gcal-widget { margin: 20px 0 0; padding: 14px 18px; }
+.shell .gcal-toolbar { margin-bottom: 10px; }
+.shell .gcal-week-strip { padding-top: 8px; }
+.shell .gcal-day-cell.is-selected { background: var(--mint); }
+.shell .gcal-day-name { margin-bottom: 3px; }
+.shell .gcal-meal-dots { margin-top: 4px; }
+.day-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(274px, 30%);
+  align-items: start;
+  gap: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.day-layout h2 { margin: 0; font: 800 19px Manrope, sans-serif; letter-spacing: -.6px; }
+.overview .meal-section { margin: 0; min-width: 0; }
+.meal-overview {
+  padding: 21px 24px;
+  border-radius: 18px;
+  color: white;
+  background: radial-gradient(ellipse at 100% 0, #27765a, transparent 68%), #113e34;
+  margin-bottom: 12px;
+}
+.meal-heading span { font-size: 12px; font-weight: 600; color: #dcf7e9; }
+.meal-progress { display: flex; gap: 6px; margin: 18px 0 13px; }
+.meal-progress i { flex: 1; height: 7px; border-radius: 6px; background: #ffffff32; }
+.meal-progress .eaten { background: #79cf9c; }
+.meal-progress .skipped { background: #edbb72; }
+.meal-overview .summary-legend { font-size: 12px; color: #e4f5eb; }
+.overview .meal-list { gap: 11px; }
+.overview .meal-card { padding: 17px; min-height: 90px; gap: 12px; flex-wrap: wrap; }
+.overview .meal-info { min-width: 110px; overflow-wrap: anywhere; }
+.overview .meal-info h3 { font-size: 16px; }
+.overview .meal-info p, .overview .food-action { font-size: 12px; }
+.overview .meal-actions { margin-left: auto; }
+.overview .choice { height: 37px; font-size: 12px; padding-inline: 12px; border-radius: 10px; }
+.overview .clear-choice { font-size: 11px; }
+.overview .is-eaten .meal-info p:first-of-type { color: var(--green); }
+.overview .is-skipped .meal-info p:first-of-type { color: var(--amber); }
+.nutrition-panel { text-align: center; padding: 21px; }
+.energy-ring {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  margin: 14px auto 10px;
+  width: min(180px, 100%);
+  aspect-ratio: 1;
+}
+.energy-ring svg { position: absolute; inset: 0; width: 100%; fill: none; stroke: var(--mint); stroke-width: 12px; }
+.energy-ring circle + circle { stroke: var(--green); }
+.energy-ring.over circle + circle { stroke: var(--amber); }
+.energy-ring strong { font: 800 32px Manrope, sans-serif; letter-spacing: -1px; }
+.energy-ring span, .macro-breakdown small { color: var(--muted); font-size: 12px; }
+.target-status { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+.nutrition-panel summary { cursor: pointer; font-size: 12px; color: var(--green); padding: 6px; font-weight: 700; }
+.nutrition-panel .calorie-goal-form { margin-top: 8px; justify-content: center; }
+.nutrition-panel input { min-width: 0; flex: 1; }
+.macro-breakdown { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 18px; }
+.macro-breakdown h2 { font-size: 16px; text-align: left; }
+.macro-breakdown dl { display: grid; gap: 14px; font-size: 14px; }
+.macro-breakdown dd { margin: 0; font-weight: 700; }
+.macro-breakdown dt::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #49b995; margin-right: 9px; }
+.macro-breakdown div:nth-child(2) dt::before { background: #ecae4e; }
+.macro-breakdown div:nth-child(3) dt::before { background: #9b91e8; }
+:root[data-theme="day"] .overview :is(.meal-info p, .choice:not(.selected):not(:hover), .clear-choice, footer, .energy-ring span, small) { color: #60756c; }
+@media (max-width: 920px) {
+  .shell .topbar { flex-wrap: wrap; row-gap: 8px; }
+  .shell .topbar .site-nav { order: 3; width: 100%; margin: 0; justify-content: space-around; border: none; }
+  .day-layout { gap: 14px; }
+  .overview .meal-card { padding: 12px; gap: 8px; }
+  .overview .choice { padding-inline: 8px; }
+}
+@media (max-width: 840px) {
+  .day-layout { grid-template-columns: 1fr; }
+  .nutrition-panel { display: grid; grid-template-columns: 1fr 1fr; padding: 18px; }
+  .nutrition-panel > * { grid-column: 1; }
+  .macro-breakdown { grid-column: 2; grid-row: 1 / 6; border: none; border-left: 1px solid var(--line); padding: 6px 0 0 20px; margin: 0 0 0 14px; }
+  .energy-ring { width: 132px; margin: 6px auto; }
+  .energy-ring strong { font-size: 25px; }
+  .nutrition-panel .calorie-goal-form { flex-wrap: wrap; }
+}
+@media (max-width: 680px) {
+  .shell .topbar { padding-bottom: 8px; }
+  .shell .topbar .site-nav a { padding: 8px 5px; font-size: 11px; gap: 4px; }
+  .shell .brand { font-size: 15px; }
+  .overview .overview-intro { padding: 20px 0 14px; }
+  .overview-title { flex-wrap: wrap; }
+  .overview-title .menu-link { padding: 6px 0; background: none; }
+  .overview .gcal-widget { margin-top: 10px; padding: 10px; }
+  .shell .gcal-toolbar, .shell .gcal-toolbar-left { gap: 3px; }
+  .shell .gcal-month-title { font-size: 14px; }
+  .shell .gcal-title-btn { padding-inline: 2px; gap: 0; }
+  .shell .gcal-week-strip { gap: 1px; }
+  .shell .gcal-day-cell { padding-inline: 0; }
+  .shell .gcal-nav-group .gcal-icon-btn { width: 28px; }
+  .meal-overview { padding: 16px; }
+  .meal-overview .summary-legend { justify-content: space-between; font-size: 11px; gap: 4px; }
+  .overview .meal-actions { width: 100%; }
+  .overview .meal-info { min-width: 0; }
+  .nutrition-panel { padding: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nutrition-panel h2 { font-size: 15px; }
+  .macro-breakdown { padding-left: 12px; margin-left: 8px; }
+  .macro-breakdown dl { font-size: 12px; }
+  .nutrition-panel .calorie-goal-form input { flex: auto; width: 100%; }
+}
+@media (max-width: 380px) {
+  .shell .gcal-toolbar-right { display: none; }
+  .nutrition-panel { display: block; }
+  .macro-breakdown { border: none; padding: 12px; margin: 0; }
+}
+
+@media (max-width: 1060px) {
+  .shell .topbar:has(.site-nav a:nth-child(4)) { flex-wrap: wrap; row-gap: 8px; }
+  .shell .topbar .site-nav:has(a:nth-child(4)) { order: 3; width: 100%; margin: 0; justify-content: space-around; }
+}
+@media (max-width: 520px) {
+  .shell .topbar .site-nav:has(a:nth-child(4)) a { flex-direction: column; padding-inline: 2px; }
+}
+
+.confirm-meal { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 20px; width: min(420px, 94vw); padding: 24px; max-height: 90dvh; box-shadow: 0 20px 64px #0003; }
+.confirm-meal::backdrop { background: #071c19aa; backdrop-filter: blur(3px); }
+.confirm-meal p { font-size: 13px; line-height: 1.5; }
+.confirm-meal .eyebrow { color: var(--green); font-size: 11px; }
+.confirm-meal .dish-row { display: grid; grid-template-columns: 20px 1fr 76px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.dish-row input[type=checkbox] { accent-color: var(--green); width: 17px; height: 17px; }
+.dish-row input[type=number] { min-width: 0; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+.dish-row input:disabled { opacity: .45; }
+.confirm-meal button { width: 100%; cursor: pointer; border-radius: 10px; background: var(--mint); color: var(--green); border: none; font: 700 14px 'DM Sans', sans-serif; padding: 12px; margin-top: 8px; }
+.confirm-meal .yes { background: #197354; color: white; }
+.confirm-meal .cancel { background: transparent; color: var(--ink); }
+.confirm-meal .selection-error { color: var(--red); }
+.confirm-meal form[inert] { opacity: .6; }

@@ -1,0 +1,33 @@
+<svg class="dish-art" viewBox="0 0 48 48" fill="none" stroke="#4c3225" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  {% if meal.key == 'BREAKFAST' %}
+    <g transform="rotate(-12 24 24)">
+      <path fill="#df8843" d="M9 21C-1 9 16 4 24 5s24 5 15 16v16q0 5-5 5H14q-5 0-5-5Z"/>
+      <path fill="#ffda8d" stroke="#bd682d" d="M12 20C4 11 19 8 24 8s20 3 12 12v17q0 2-3 2H15q-3 0-3-2Z"/>
+      <path fill="#fffdf1" d="M16 22c-1-9 10-12 14-5 8 1 9 12 1 14-4 8-17 5-15-3-3-2-2-5 0-6Z"/>
+      <circle cx="25" cy="24" r="5.5" fill="#ffb315" stroke="#cf7821"/>
+      <path d="M22 23q.5-2 3-2" stroke="white"/>
+    </g>
+  {% elif meal.key == 'LUNCH' %}
+    <path d="m27 25 8-21m-3 21L43 7" stroke="#8e542d" stroke-width="2.8"/>
+    <path fill="#79c677" d="M6 25C0 17 6 10 12 14c0-9 12-8 12 0 6-4 10 5 6 11Z"/>
+    <path fill="#fff9e9" d="M12 26q-2-6 4-7 1-6 7-4 5-5 10 1 8-1 8 10Z"/>
+    <path stroke="#cea86c" d="m23 19 2 1m7-1 2 1m-6 2 1-1"/>
+    <circle fill="#ff7354" cx="13" cy="22" r="6"/>
+    <path d="M17 37v5h14v-5" fill="#3ca093"/>
+    <path fill="#74d9c4" d="M4 24h40c-3 21-37 21-40 0Z"/>
+    <path d="M6 29h36" stroke="#226553"/>
+    <path d="M13 32q3 3 7 3" stroke="#e0fff4"/>
+  {% elif meal.key == 'SNACKS' %}
+    <path fill="#d78846" d="M39 26q4 1 5 0c0 11-12 20-24 17S2 30 6 18Q12 4 28 6q-5 9 4 10-2 7 7 10Z"/>
+    <path fill="#ffcd80" d="M28 5q-4 9 5 10-2 9 10 10c-2 12-13 17-24 14C8 36 3 24 9 14 13 7 20 4 28 5Z"/>
+    <g fill="#815038"><path d="m14 16 4-3 3 5-5 1Zm11 11 4-3 3 5-5 2Zm-11 0 3-1 1 4-4 1Z"/><circle cx="39" cy="10" r="2.6"/><circle cx="25" cy="21" r="1.5"/></g>
+    <path stroke="#cc7b30" d="M22 34h1m11-12h1M22 10h1"/>
+  {% else %}
+    <path stroke="currentColor" stroke-width="2.4" d="M16 13c-4-4 4-5 0-9m8 7c-4-4 4-5 0-9m8 11c-4-4 4-5 0-9"/>
+    <path d="M9 27H3q-2 6 7 6m29-6h6q2 6-7 6" fill="#ffbd70"/>
+    <path fill="#95a9ff" d="M7 22h34l-2 13q-1 6-7 6H16q-6 0-7-6Z"/>
+    <path fill="#6678cd" d="M20 16v-2q0-3 4-3t4 3v2"/>
+    <path fill="#dbe3ff" d="M5 23q2-8 19-8t19 8Z"/>
+    <path d="M14 28l1 6 3 2" stroke="#fff" stroke-width="2.4"/>
+  {% endif %}
+</svg>

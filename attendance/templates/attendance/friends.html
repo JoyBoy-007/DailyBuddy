@@ -1,0 +1,78 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Friends · DailyBuddy</title>
+  {% include "attendance/theme_head.html" %}
+
+  <link rel="stylesheet" href="{% static 'attendance/friends.css' %}">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
+        <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
+      </a>
+      {% include "attendance/navigation.html" with section="friends" %}
+      <div class="user-nav">
+        {% include "attendance/theme_switch.html" %}
+        {% if user.is_authenticated %}
+          <span class="user-greeting"><span class="user-avatar">{{ user.username|make_list|first|upper }}</span><span class="user-name">{{ user.username }}</span></span>
+          <form method="post" action="{% url 'attendance:logout' %}" style="margin:0;">{% csrf_token %}<button type="submit" class="auth-logout-btn">Log out</button></form>
+        {% else %}
+          <div class="guest-indicator-pill"><span class="guest-dot"></span> Guest Mode</div>
+          <a class="auth-btn auth-btn-save" href="{% url 'attendance:signup' %}">Save Data</a>
+          <a class="auth-link" href="{% url 'attendance:login' %}">Log in</a>
+        {% endif %}
+      </div>
+    </header>
+    <section class="intro friends-title">
+      <p class="eyebrow">FRIENDS ONLY &nbsp; / &nbsp; {{ start|date:"M j" }} – {{ end|date:"M j" }}</p>
+      <h1>Weekly leaderboard</h1>
+    </section>
+    {% for message in messages %}<p role="status" class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+    <div class="friends-grid">
+      <section class="board">
+        <div class="meal-overview">
+          <h2>Active days</h2>
+          <p>Log a workout activity to earn a day. Equal scores share a rank. The week starts Monday.</p>
+        </div>
+        <div class="score headings"><span>Rank</span><span>Member</span><span>Days</span><span>Sessions</span><span>Run + walk</span></div>
+        {% for row in rows %}
+        <div class="score {% if row.pk == user.pk %}mine{% endif %}">
+          <strong>{{ row.rank }}</strong>
+          <div><b>{{ row.name }}</b>{% if row.pk == user.pk %} <small>YOU</small>{% endif %}
+            <div class="meter" aria-hidden="true">{% for n in segments %}<i {% if n < row.days %}class="filled"{% endif %}></i>{% endfor %}</div>
+          </div>
+          <strong>{{ row.days }}/7</strong><span>{{ row.sessions }}</span><span>{{ row.km|floatformat:2 }} km</span>
+        </div>
+        {% endfor %}
+        {% if rows|length == 1 %}<p class="solo">Only you can see your score. Add a friend to compare progress.</p>{% endif %}
+      </section>
+      <aside class="friends-card">
+        <h2>Add a friend</h2>
+        <p>Your username is <b>{{ user.username }}</b>.</p>
+        <form method="post" class="invite">
+          {% csrf_token %}
+          <label for="friend-name">Friend’s exact username</label>
+          <input id="friend-name" name="username" maxlength="150" required autocomplete="off">
+          <p>Sending or accepting a request lets you both see each other’s username, active days, workout count and distance each week once connected. Meals and workout details stay private.</p>
+          <button name="action" value="invite">Send request</button>
+        </form>
+        {% for link in connections %}
+          <form method="post" class="connection">
+            {% csrf_token %}
+            <input type="hidden" name="link" value="{{ link.id }}">
+            <b>{{ link.name }}</b>
+            <p>{% if link.accepted %}Sharing weekly totals{% elif link.incoming %}Wants to connect{% else %}Request pending{% endif %}</p>
+            {% if link.incoming %}<button name="action" value="accept">Accept</button>{% endif %}
+            <button name="action" value="remove" class="quiet">{% if link.accepted %}Remove &amp; stop sharing{% elif link.incoming %}Decline{% else %}Cancel request{% endif %}</button>
+          </form>
+        {% endfor %}
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

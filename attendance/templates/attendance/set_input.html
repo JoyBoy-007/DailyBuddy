@@ -1,0 +1,6 @@
+<div class="set-input">
+  <span>{{ forloop.counter|default:1 }}</span>
+  <input aria-label="Weight (kg)" type="number" name="weight_kg" min="0" max="99999.99" step="0.01" required placeholder="40" value="{{ row.weight_kg }}">
+  <input aria-label="Reps" type="number" name="reps" min="1" max="999" required placeholder="8" value="{{ row.reps }}">
+  <button type="button" class="remove-set" aria-label="Remove set" hidden>×</button>
+</div>

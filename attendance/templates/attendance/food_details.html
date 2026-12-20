@@ -2,53 +2,59 @@
 
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ attendance.get_meal_display }} food details · DailyBuddy</title>
-  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
+  {% include "attendance/theme_head.html" %}
   <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}">
 </head>
+
 <body>
   <main class="shell" data-swipe-section="meals" data-swipe-date="{{ attendance.date|date:'Y-m-d' }}">
     <header class="topbar">
       <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
         <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
       </a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="{% url 'attendance:dashboard' %}">Meals</a>
-        <a href="{% url 'attendance:workouts' %}">Workouts</a>
-        <a href="{% url 'attendance:weekly_menu' %}">Weekly menu</a>
-      </nav>
+      {% include "attendance/navigation.html" with section="meals" %}
       <div class="user-nav">
+        {% include "attendance/theme_switch.html" %}
         {% if user.is_authenticated %}
-          <span class="user-greeting">
-            <span class="user-avatar">{{ user.username|make_list|first|upper }}</span>
-            <span class="user-name">{{ user.username }}</span>
-          </span>
-          {% if user.is_staff %}
-            <a class="admin-link" href="{% url 'admin:index' %}">Admin</a>
-          {% endif %}
-          <form method="post" action="{% url 'attendance:logout' %}" style="margin:0;">
-            {% csrf_token %}
-            <button type="submit" class="auth-logout-btn">Log out</button>
-          </form>
+        <span class="user-greeting">
+          <span class="user-avatar">{{ user.username|make_list|first|upper }}</span>
+          <span class="user-name">{{ user.username }}</span>
+        </span>
+        {% if user.is_staff %}
+        <a class="admin-link" href="{% url 'admin:index' %}">Admin</a>
+        {% endif %}
+        <form method="post" action="{% url 'attendance:logout' %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="auth-logout-btn">Log out</button>
+        </form>
         {% else %}
-          <div class="guest-indicator-pill" title="You are in Guest Mode. Data is saved in this browser.">
-            <span class="guest-dot"></span> Guest Mode
-          </div>
-          <a class="auth-btn auth-btn-save" href="{% url 'attendance:signup' %}" title="Create an account to save your tracked meals permanently">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;vertical-align:-1px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-            Save Data
-          </a>
-          <a class="auth-link" href="{% url 'attendance:login' %}">Log in</a>
+        <div class="guest-indicator-pill" title="You are in Guest Mode. Data is saved in this browser.">
+          <span class="guest-dot"></span> Guest Mode
+        </div>
+        <a class="auth-btn auth-btn-save" href="{% url 'attendance:signup' %}"
+          title="Create an account to save your tracked meals permanently">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;vertical-align:-1px;">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          Save Data
+        </a>
+        <a class="auth-link" href="{% url 'attendance:login' %}">Log in</a>
         {% endif %}
       </div>
     </header>
     <p class="swipe-hint">Swipe left or right to move between Meals, Workouts, and Weekly menu</p>
 
     <a class="back-link" href="{% url 'attendance:dashboard' %}?date={{ return_date }}">← Back to attendance</a>
-    {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p
+        class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
 
     <section class="intro food-intro">
       <p class="eyebrow">{{ attendance.date|date:'l, F j'|upper }} · {{ attendance.get_status_display|upper }}</p>
@@ -57,13 +63,17 @@
     </section>
 
     {% if attendance.status == 'SKIPPED' %}
-    <p class="skipped-note">This meal was skipped at the mess. Add any food you ate elsewhere to include it in your daily macros.</p>
+    <p class="skipped-note">This meal was skipped at the mess. Add any food you ate elsewhere to include it in your
+      daily macros.</p>
     {% endif %}
 
     <section class="macro-summary" aria-label="Meal nutrition totals">
-      <div class="macro-summary-heading"><h2>Meal nutrition</h2><span>{{ food_items|length }} food item{% if food_items|length != 1 %}s{% endif %}</span></div>
+      <div class="macro-summary-heading">
+        <h2>Meal nutrition</h2><span>{{ food_items|length }} food item{% if food_items|length != 1 %}s{% endif %}</span>
+      </div>
       <div class="macro-grid">
-        <div class="macro-stat calories"><strong>{{ food_totals.calories|floatformat:0 }}</strong><span>Calories (kcal)</span></div>
+        <div class="macro-stat calories"><strong>{{ food_totals.calories|floatformat:0 }}</strong><span>Calories
+            (kcal)</span></div>
         <div class="macro-stat"><strong>{{ food_totals.protein_g|floatformat:1 }} g</strong><span>Protein</span></div>
         <div class="macro-stat"><strong>{{ food_totals.carbs_g|floatformat:1 }} g</strong><span>Carbs</span></div>
         <div class="macro-stat"><strong>{{ food_totals.fat_g|floatformat:1 }} g</strong><span>Fat</span></div>
@@ -72,8 +82,12 @@
 
     {% if planned_foods %}
     <section class="planned-foods-note" aria-label="Planned menu foods">
-      <div><p class="eyebrow">FROM THIS WEEK’S MENU</p><p>Choose a dish to add it to your food log. Add portion and nutrition values below.</p></div>
-      <div class="planned-food-chips">{% for dish in planned_foods %}<a class="planned-food-chip" href="?name={{ dish|urlencode }}">{{ dish }} <span aria-hidden="true">+</span></a>{% endfor %}</div>
+      <div>
+        <p class="eyebrow">FROM THIS WEEK’S MENU</p>
+        <p>Choose a dish to add it to your food log. Add portion and nutrition values below.</p>
+      </div>
+      <div class="planned-food-chips">{% for dish in planned_foods %}<a class="planned-food-chip"
+          href="?name={{ dish|urlencode }}">{{ dish }} <span aria-hidden="true">+</span></a>{% endfor %}</div>
     </section>
     {% endif %}
 
@@ -83,24 +97,27 @@
         <span class="menu-upload-icon" aria-hidden="true">📸</span>
         <div>
           <h2 id="photo-scan-title">Fill from a meal photo</h2>
-          <p>Take or upload a photo of your meal plate or tray (JPG, PNG, WebP up to 10 MB). Gemini AI Vision will detect the dishes, estimate portions, and log calories &amp; macros automatically.</p>
+          <p>Take or upload a photo of your meal plate or tray (JPG, PNG, WebP up to 10 MB). Gemini AI Vision will
+            detect the dishes, estimate portions, and log calories &amp; macros automatically.</p>
         </div>
       </div>
 
       <div class="menu-upload-form" style="margin-top: 14px;">
         <input type="file" id="photo-file-input" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-        
+
         <label class="photo-cta-btn" id="photo-file-label" for="photo-file-input">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
             <circle cx="12" cy="13" r="4"></circle>
           </svg>
           <span id="photo-label-text">Choose or take photo</span>
         </label>
-        
+
         <span class="photo-file-name" id="photo-file-name">No photo selected</span>
 
-        <button class="photo-analyze-btn" id="photo-analyze-btn" type="button" data-analyze-url="{% url 'attendance:analyze_photo' %}" style="display:none;">
+        <button class="photo-analyze-btn" id="photo-analyze-btn" type="button"
+          data-analyze-url="{% url 'attendance:analyze_photo' %}" style="display:none;">
           Analyze plate with AI <span aria-hidden="true">→</span>
         </button>
       </div>
@@ -122,7 +139,8 @@
             <p class="eyebrow" style="margin-bottom:3px;">DETECTED DISHES</p>
             <h2 style="margin:0;font:700 16px Manrope,sans-serif;">Plate nutrition summary</h2>
           </div>
-          <button class="photo-add-all-btn" id="photo-add-all-btn" type="button" data-bulk-url="{% url 'attendance:add_bulk_foods' attendance.id %}">
+          <button class="photo-add-all-btn" id="photo-add-all-btn" type="button"
+            data-bulk-url="{% url 'attendance:add_bulk_foods' attendance.id %}">
             Add all to {{ attendance.get_meal_display }} <span aria-hidden="true">✓</span>
           </button>
         </div>
@@ -130,13 +148,20 @@
         <div class="food-list" id="photo-detected-list"></div>
       </div>
 
-      <p class="menu-review-note" style="margin-top:12px;">Portions and macros are estimated by AI. You can review detected items and edit them before or after adding.</p>
+      <p class="menu-review-note" style="margin-top:12px;">Portions and macros are estimated by AI. You can review
+        detected items and edit them before or after adding.</p>
     </section>
 
     <section class="food-layout">
       <section class="food-card" aria-labelledby="add-food-title">
-        <div class="food-card-heading"><div><p class="eyebrow">NUTRITION ENTRY</p><h2 id="add-food-title">Add a food</h2></div><span class="food-step">01</span></div>
-        <p class="form-intro">Enter the food and portion. Macros calculate automatically when you add the food, powered by Gemini AI.</p>
+        <div class="food-card-heading">
+          <div>
+            <p class="eyebrow">NUTRITION ENTRY</p>
+            <h2 id="add-food-title">Add a food</h2>
+          </div><span class="food-step">01</span>
+        </div>
+        <p class="form-intro">Enter the food and portion. Macros calculate automatically when you add the food, powered
+          by Gemini AI.</p>
         <form class="food-form" id="food-entry" method="post" data-lookup-url="/nutrition/lookup/">
           {% csrf_token %}
           {% for field in form %}
@@ -147,35 +172,52 @@
             {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
           </div>
           {% endfor %}
-          <button class="calculate-food" id="calculate-macros" type="button">Calculate macros <span aria-hidden="true">↻</span></button>
-          <p class="macro-lookup-status" id="macro-lookup-status" role="status" aria-live="polite">Macros calculate automatically when you add the food, or click Calculate macros to review first.</p>
-          <button class="save-food" type="submit">Add food to {{ attendance.get_meal_display }} <span aria-hidden="true">→</span></button>
+          <button class="calculate-food" id="calculate-macros" type="button">Calculate macros <span
+              aria-hidden="true">↻</span></button>
+          <p class="macro-lookup-status" id="macro-lookup-status" role="status" aria-live="polite">Macros calculate
+            automatically when you add the food, or click Calculate macros to review first.</p>
+          <button class="save-food" type="submit">Add food to {{ attendance.get_meal_display }} <span
+              aria-hidden="true">→</span></button>
         </form>
       </section>
 
       <section class="food-card foods-card" aria-labelledby="foods-title">
-        <div class="food-card-heading"><div><p class="eyebrow">YOUR MEAL</p><h2 id="foods-title">Foods added</h2></div><span class="food-step">{{ food_items|length|stringformat:'02d' }}</span></div>
+        <div class="food-card-heading">
+          <div>
+            <p class="eyebrow">YOUR MEAL</p>
+            <h2 id="foods-title">Foods added</h2>
+          </div><span class="food-step">{{ food_items|length|stringformat:'02d' }}</span>
+        </div>
         {% if food_items %}
         <div class="food-list">
           {% for food in food_items %}
           <article class="food-item">
             <div class="food-item-main">
               <h3>{{ food.name }}</h3>
+              {% if food.menu_servings and not food.calories %}<p>Zero calories logged. Check the nutrition values for
+                this menu item.</p>{% endif %}
               <p>{% if food.serving %}{{ food.serving }} · {% endif %}{{ food.calories|floatformat:0 }} kcal</p>
-              <div class="food-macros"><span>Protein <strong>{{ food.protein_g|floatformat:1 }} g</strong></span><span>Carbs <strong>{{ food.carbs_g|floatformat:1 }} g</strong></span><span>Fat <strong>{{ food.fat_g|floatformat:1 }} g</strong></span></div>
+              <div class="food-macros"><span>Protein <strong>{{ food.protein_g|floatformat:1 }}
+                    g</strong></span><span>Carbs <strong>{{ food.carbs_g|floatformat:1 }} g</strong></span><span>Fat
+                  <strong>{{ food.fat_g|floatformat:1 }} g</strong></span></div>
             </div>
-            <form method="post" action="{% url 'attendance:delete_food' food.id %}" onsubmit="return confirm('Remove {{ food.name|escapejs }} from this meal?');">
+            <form method="post" action="{% url 'attendance:delete_food' food.id %}"
+              onsubmit="return confirm('Remove {{ food.name|escapejs }} from this meal?');">
               {% csrf_token %}<button class="remove-food" type="submit">Remove</button>
             </form>
           </article>
           {% endfor %}
         </div>
         {% else %}
-        <div class="empty-foods"><span class="empty-food-icon">＋</span><h3>No foods yet</h3><p>Add foods from this meal to see their macros here.</p></div>
+        <div class="empty-foods"><span class="empty-food-icon">＋</span>
+          <h3>No foods yet</h3>
+          <p>Add foods from this meal to see their macros here.</p>
+        </div>
         {% endif %}
       </section>
     </section>
-    <footer><span>Nutrition values are based on the portions you enter.</span><span>Daily macros include foods from all marked meals.</span></footer>
+    <footer><span>Nutrition values are based on the portions you enter.</span><span>Daily macros include foods from all
+        marked meals.</span></footer>
   </main>
   <script>
     (() => {
@@ -187,7 +229,7 @@
       const calcButton = document.getElementById("calculate-macros");
       const saveButton = form.querySelector(".save-food");
       const originalSaveHtml = saveButton ? saveButton.innerHTML : "";
-      const macroIds = {calories: "id_calories", protein_g: "id_protein_g", carbs_g: "id_carbs_g", fat_g: "id_fat_g"};
+      const macroIds = { calories: "id_calories", protein_g: "id_protein_g", carbs_g: "id_carbs_g", fat_g: "id_fat_g" };
 
       let lastCalculatedSig = "";
       let userEditedMacros = false;
@@ -221,9 +263,9 @@
         if (showLoading) status.textContent = "Calculating nutrition with Gemini AI…";
         if (calcButton) calcButton.disabled = true;
 
-        const params = new URLSearchParams({food: foodName, portion: serving.value.trim()});
+        const params = new URLSearchParams({ food: foodName, portion: serving.value.trim() });
         try {
-          const response = await fetch(`${form.dataset.lookupUrl}?${params}`, {headers: {Accept: "application/json"}});
+          const response = await fetch(`${form.dataset.lookupUrl}?${params}`, { headers: { Accept: "application/json" } });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "No nutrition match found.");
 
@@ -548,4 +590,5 @@
   </script>
   <script src="{% static 'attendance/section_swipe.js' %}?v=1" defer></script>
 </body>
+
 </html>

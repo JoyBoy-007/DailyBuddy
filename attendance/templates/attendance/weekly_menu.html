@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Weekly menu · DailyBuddy</title>
-  <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
+  {% include "attendance/theme_head.html" %}
   <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}">
 </head>
 <body>
@@ -14,12 +14,9 @@
       <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
         <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
       </a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="{% url 'attendance:dashboard' %}">Meals</a>
-        <a href="{% url 'attendance:workouts' %}">Workouts</a>
-        <a class="is-active" href="{% url 'attendance:weekly_menu' %}">Weekly menu</a>
-      </nav>
+      {% include "attendance/navigation.html" with section="menu" %}
       <div class="user-nav">
+        {% include "attendance/theme_switch.html" %}
         {% if user.is_authenticated %}
           <span class="user-greeting">
             <span class="user-avatar">{{ user.username|make_list|first|upper }}</span>
