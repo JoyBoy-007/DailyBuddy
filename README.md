@@ -28,10 +28,10 @@ Activate the environment, then install dependencies and initialize the database:
 ```bash
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py runserver
+python manage.py runserver 8002
 ```
 
-Open <http://127.0.0.1:8000/>. To use Django admin, create a staff account with `python manage.py createsuperuser`, then visit <http://127.0.0.1:8000/admin/>.
+Open <http://127.0.0.1:8002/>. To use Django admin, create a staff account with `python manage.py createsuperuser`, then visit <http://127.0.0.1:8002/admin/>.
 
 ## Tests
 
@@ -48,7 +48,7 @@ Menu photo analysis requires an OpenAI API key with Responses API access. Keep t
 
 ```powershell
 $env:OPENAI_API_KEY = "your-api-key"
-python manage.py runserver
+python manage.py runserver 8002
 ```
 
 The optional `OPENAI_MENU_MODEL` environment variable changes the vision model (default: `gpt-4.1-mini`). When you choose **Analyze and fill meals**, the uploaded image is sent to OpenAI for extraction and may incur API charges. The source image is also stored in the app's local `media/menus/` folder, which is excluded from Git.
@@ -59,7 +59,7 @@ To enable AI nutrition lookup, get a free API key from [Google AI Studio](https:
 
 ```powershell
 $env:GEMINI_API_KEY = "your-gemini-api-key"
-python manage.py runserver
+python manage.py runserver 8002
 ```
 
 The optional `GEMINI_MODEL` environment variable changes the Gemini model (default: `gemini-flash-lite-latest`, with automatic fallback to `gemini-flash-latest` and `gemini-3.8-flash`). Nutrition lookups are cached locally for 24 hours to reduce API requests.
