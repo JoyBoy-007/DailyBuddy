@@ -4,15 +4,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Weekly menu · GymBuddy</title>
+  <title>Weekly menu · DailyBuddy</title>
   <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
   <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}">
 </head>
 <body>
   <main class="shell menu-shell" data-swipe-section="menu" data-swipe-week="{{ week_start|date:'Y-m-d' }}">
     <header class="topbar">
-      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="GymBuddy home">
-        <span class="brand-mark">G</span><span>Gym<span class="brand-light">Buddy</span></span>
+      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
+        <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="{% url 'attendance:dashboard' %}">Meals</a>

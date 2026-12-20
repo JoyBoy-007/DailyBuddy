@@ -172,9 +172,9 @@ def signup_view(request):
             saved_count, workout_count = _claim_guest_records(request, user)
             auth_login(request, user)
             if saved_count > 0 or workout_count > 0:
-                messages.success(request, f"Welcome to GymBuddy, {user.username}! Your account has been created and your {saved_count} meal records and {workout_count} workout sessions have been saved.")
+                messages.success(request, f"Welcome to DailyBuddy, {user.username}! Your account has been created and your {saved_count} meal records and {workout_count} workout sessions have been saved.")
             else:
-                messages.success(request, f"Welcome to GymBuddy, {user.username}! Your account has been created.")
+                messages.success(request, f"Welcome to DailyBuddy, {user.username}! Your account has been created.")
             return redirect("attendance:dashboard")
     else:
         form = SignUpForm()
@@ -210,7 +210,7 @@ def login_view(request):
 @require_POST
 def logout_view(request):
     auth_logout(request)
-    messages.success(request, "You have been logged out. You can continue using GymBuddy in guest mode.")
+    messages.success(request, "You have been logged out. You can continue using DailyBuddy in guest mode.")
     return redirect("attendance:dashboard")
 
 

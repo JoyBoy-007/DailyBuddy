@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Workouts · GymBuddy</title>
+  <title>Workouts · DailyBuddy</title>
   <link rel="stylesheet" href="{% static 'attendance/dashboard.css' %}?v=4">
   <link rel="stylesheet" href="{% static 'attendance/google_calendar.css' %}">
   <link rel="stylesheet" href="{% static 'attendance/workouts.css' %}">
@@ -12,8 +12,8 @@
 <body>
   <main class="shell workout-shell" data-swipe-section="workouts" data-swipe-date="{{ selected_date|date:'Y-m-d' }}">
     <header class="topbar">
-      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="GymBuddy home">
-        <span class="brand-mark">G</span><span>Gym<span class="brand-light">Buddy</span></span>
+      <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
+        <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="{% url 'attendance:dashboard' %}">Meals</a>

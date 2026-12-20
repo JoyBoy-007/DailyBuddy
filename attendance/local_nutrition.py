@@ -82,7 +82,7 @@ def _request_gemini(api_key, model, payload):
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
-            "User-Agent": "GymBuddy/1.0 (Gemini nutrition lookup)",
+            "User-Agent": "DailyBuddy/1.0 (Gemini nutrition lookup)",
         },
         method="POST",
     )

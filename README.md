@@ -1,4 +1,4 @@
-# GymBuddy — Fitness & Nutrition Tracker
+# DailyBuddy — Fitness & Nutrition Tracker
 
 A Django app for tracking workouts, mess attendance, and meal nutrition in one place. Built with Django and SQLite, with a responsive dashboard and Django admin.
 
