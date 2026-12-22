@@ -1,9 +1,15 @@
 from django.urls import path
 from . import views
+from . import personal
 from .friends import friends
+from .menu_access import photo
 
 app_name = "attendance"
 urlpatterns = [
+    path("profile/", personal.settings_page, name="profile"),
+    path("profile/avatar/", personal.avatar, name="avatar"),
+    path("progress/", personal.progress, name="progress"),
+    path("workouts/<int:pk>/edit/", personal.edit_workout, name="edit_workout"),
     path("friends/", friends, name="friends"),
     path("", views.dashboard, name="dashboard"),
     path("signup/", views.signup_view, name="signup"),
@@ -13,6 +19,7 @@ urlpatterns = [
     path("attendance/<int:attendance_id>/foods/", views.meal_foods, name="meal_foods"),
     path("food/<int:food_id>/delete/", views.delete_food, name="delete_food"),
     path("menu/", views.weekly_menu, name="weekly_menu"),
+    path("menu/<int:pk>/photo/", photo, name="menu_photo"),
     path("nutrition/lookup/", views.nutrition_lookup, name="nutrition_lookup"),
     path("nutrition/analyze-photo/", views.analyze_photo, name="analyze_photo"),
     path("attendance/<int:attendance_id>/add-bulk-foods/", views.add_bulk_foods, name="add_bulk_foods"),

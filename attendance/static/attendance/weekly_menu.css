@@ -247,3 +247,15 @@
     flex-wrap: wrap;
   }
 }
+
+.group-card { background:var(--paper); border:1px solid var(--line); padding:20px; border-radius:16px; margin:16px 0; overflow-wrap:anywhere; }
+.group-card h2 { margin:0; font:800 20px Manrope,sans-serif; }
+.group-card p { font-size:13px; line-height:1.5; }
+.group-card :is(a,summary,code), .menu-shell .menu-photo-link { color:var(--green); }
+.group-card code { font-size:16px; letter-spacing:1px; user-select:all; }
+.group-actions, .group-card form { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.group-actions form { flex:1 1 265px; }
+.group-card input { min-width:0; width:125px; flex:1; background:var(--bg); color:var(--ink); padding:11px; border-radius:9px; border:1px solid var(--line); }
+.group-card button { background:var(--green); color:var(--on-accent,white); border:0; padding:12px; border-radius:9px; cursor:pointer; font-weight:700; }
+.group-card summary { cursor:pointer; margin-top:16px; font-size:13px; }
+.menu-entry b { color:var(--ink); overflow-wrap:anywhere; font-weight:500; font-size:14px; }

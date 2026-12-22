@@ -5,3 +5,9 @@ venv/
 .venv/
 .env
 /media/
+*.log
+/staticfiles/
+/backups/
+*.dump
+.env.*
+!.env.example

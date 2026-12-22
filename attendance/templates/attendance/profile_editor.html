@@ -1,0 +1,58 @@
+<div class="profile-title">
+  <h1>Your profile</h1>
+  <a href="{% url 'attendance:progress' %}">View progress <span aria-hidden="true">↗</span></a>
+</div>
+<section class="profile-cover">
+  <svg class="summit" viewBox="0 0 340 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <circle cx="250" cy="63" r="32"/>
+    <path d="M250 16V7m-34 23-7-7m75 7 7-7m6 40h12m-106 0h-10M158 55V12l32 10-32 10"/>
+    <path d="M0 178 68 98l21 16 69-61 65 74 48-48 78 79M98 107l32-12 9 8 20-15 11 11 14-16m58 25 26-6 7 8 13-13"/>
+    <path d="m33 181 40-52 25 16 61-57-18 47 12 9-31 38m104-3 41-52 14 12 12-5 43 42M88 114l12 14m123-1-37 51"/>
+    <path stroke-dasharray="4 6" d="M27 163q61 8 87-21c24-27 50 2 62-18q7-15-17-36"/>
+  </svg>
+  <div class="portrait">
+    <span id="profile-initial" {% if user.profile.avatar %}hidden{% endif %}>{{ user.profile.display_name|default:user.username|first|upper }}</span>
+    <img id="profile-image" alt="Profile photo" {% if user.profile.avatar %}src="{% url 'attendance:avatar' %}"{% else %}hidden{% endif %}>
+  </div>
+  <div class="profile-name">
+    <h2 id="profile-preview" data-username="{{ user.username }}">{{ user.profile.display_name|default:user.username }}</h2>
+    <p>@{{ user.username }}</p>
+    <div class="photo-tools">
+      <label class="photo-pick">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>
+        {% if user.profile.avatar %}Change photo{% else %}Add photo{% endif %}{{ form.photo }}
+      </label>
+      {% if user.profile.avatar %}<label class="remove-photo">{{ form.remove }} Remove photo</label>{% endif %}
+      <button id="undo-photo" type="button" hidden>Undo</button>
+    </div>
+  </div>
+</section>
+<div class="photo-hint" aria-live="polite">{{ form.photo.errors }}{{ form.non_field_errors }}<span id="photo-status">JPG, PNG or WebP · Up to 5 MB</span></div>
+<div class="profile-grid">
+  <section class="card">
+    <h2><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Account details</h2>
+    <label for="id_display_name">Display name</label>
+    {{ form.display_name }}{{ form.display_name.errors }}
+    <p>Leave blank to use your username.</p>
+    <div class="profile-email">Email <strong>{{ user.email|default:"No email set" }}</strong></div>
+  </section>
+  <section class="card">
+    <h2><svg viewBox="0 0 24 24"><path d="M3 4v16h18M8 15v-4m5 4V6m5 9V9"/></svg>Progress settings</h2>
+    <fieldset><legend>Default chart range</legend>
+      <div class="range-options">
+        {% for value, label in form.period.field.choices %}
+          <label><input type="radio" name="period" value="{{ value }}" {% if form.period.value == value %}checked{% endif %} required>
+            <span>{% if value == 'week' %}7{% else %}30{% endif %} days</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {{ form.period.errors }}
+    <p>Progress opens with this range. You can switch views anytime.</p>
+  </section>
+</div>
+<div class="profile-bottom">
+  <p><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Only you see your photo and display name. Friends see your username.</p>
+  <button class="profile-save">Save profile</button>
+</div>
+{% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}

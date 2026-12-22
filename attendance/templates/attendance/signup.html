@@ -64,7 +64,7 @@
         <div class="auth-field">
           <label for="{{ form.password1.id_for_label }}">Password</label>
           {{ form.password1 }}
-          {% if form.password1.help_text %}<span class="field-help">{{ form.password1.help_text }}</span>{% endif %}
+          {% if form.password1.help_text %}<div class="field-help">{{ form.password1.help_text|safe }}</div>{% endif %}
           {% for error in form.password1.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
 

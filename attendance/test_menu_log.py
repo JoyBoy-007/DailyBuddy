@@ -9,7 +9,7 @@ from .models import MealFood, WeeklyMenu, WeeklyMenuEntry, MealAttendance
 
 class MenuLogTests(TestCase):
     def setUp(self):
-        menu = WeeklyMenu.objects.create(week_start="2030-01-07")
+        menu = WeeklyMenu.objects.create(week_start="2030-01-07", session_key=self.client.session.session_key)
         WeeklyMenuEntry.objects.create(menu=menu, day_of_week=1, meal="LUNCH", dishes="Rice, Roti")
         self.data = dict(date="2030-01-08", meal="LUNCH", status="EATEN",
                          menu_snapshot="Rice, Roti", dish=["0", "1"], amount_0="1", amount_1="2")

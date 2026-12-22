@@ -10,6 +10,7 @@
   if (!widget || !dropdown) return;
 
   const selectedDate = widget.dataset.selectedDate;
+  const dayLink = iso => `?date=${iso}${widget.dataset.query || ""}`;
   const todayDate = widget.dataset.today;
   const [selectedYear, selectedMonth] = selectedDate.split("-").map(Number);
   let viewYear = selectedYear;
@@ -20,7 +21,7 @@
   document.querySelectorAll(".gcal-week-nav").forEach((link, index) => {
     const weekDate = new Date(selectedUtc);
     weekDate.setUTCDate(weekDate.getUTCDate() + (index === 0 ? -7 : 7));
-    link.href = `?date=${weekDate.toISOString().slice(0, 10)}`;
+    link.href = dayLink(weekDate.toISOString().slice(0, 10));
   });
 
   // Render the weekday strip from the selected day if workout data did not
@@ -38,7 +39,7 @@
       cell.className = "gcal-day-cell";
       if (isoDate === selectedDate) cell.classList.add("is-selected");
       if (isoDate === todayUtc.toISOString().slice(0, 10)) cell.classList.add("is-today");
-      cell.href = `?date=${isoDate}`;
+      cell.href = dayLink(isoDate);
       cell.setAttribute("role", "tab");
       cell.setAttribute("aria-selected", isoDate === selectedDate ? "true" : "false");
       cell.title = day.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
@@ -88,7 +89,7 @@
     link.className = `gcal-picker-day${otherMonth ? " other-month" : ""}`;
     if (isoDate === todayDate) link.classList.add("today");
     if (isoDate === selectedDate) link.classList.add("selected");
-    link.href = `?date=${isoDate}`;
+    link.href = dayLink(isoDate);
     link.textContent = dayNumber;
     grid.appendChild(link);
   }

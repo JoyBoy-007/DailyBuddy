@@ -88,7 +88,7 @@ class WeeklyMenuPhotoForm(forms.ModelForm):
         model = WeeklyMenu
         fields = ("photo",)
         widgets = {
-            "photo": forms.ClearableFileInput(
+            "photo": forms.FileInput(
                 attrs={"accept": "image/jpeg,image/png,image/webp"}
             )
         }

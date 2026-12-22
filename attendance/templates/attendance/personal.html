@@ -1,0 +1,91 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ section|title }} · DailyBuddy</title>
+  {% include "attendance/theme_head.html" %}
+  {% if section == "progress" %}
+    <link rel="stylesheet" href="{% static 'attendance/google_calendar.css' %}">
+    <script defer src="{% static 'attendance/google_calendar.js' %}?v=4"></script>
+  {% endif %}
+  {% if section == "profile" %}
+    <link rel="stylesheet" href="{% static 'attendance/profile.css' %}">
+    <script defer src="{% static 'attendance/profile.js' %}"></script>
+  {% endif %}
+</head>
+<body>
+<main class="shell personal">
+  <header class="topbar">
+    <a class="brand" href="{% url 'attendance:dashboard' %}"><span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span></a>
+    {% include "attendance/navigation.html" %}
+    <div class="user-nav">
+      {% include "attendance/theme_switch.html" %}
+      {% if user.is_authenticated %}
+        {% include "attendance/profile_link.html" %}
+        <form method="post" action="{% url 'attendance:logout' %}">{% csrf_token %}<button class="auth-logout-btn">Log out</button></form>
+      {% else %}<a href="{% url 'attendance:login' %}">Log in</a>{% endif %}
+    </div>
+  </header>
+  {% for message in messages %}<p class="message {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+  {% if section == "progress" %}
+    <section class="trend-head">
+      <div><p class="eyebrow">PERSONAL STATS</p><h1>Your progress</h1></div>
+      <div class="period">
+        <a {% if period == 'week' %}aria-current="true"{% endif %} href="?period=week&amp;date={{ end|date:'Y-m-d' }}">7 days</a>
+        <a {% if period == 'month' %}aria-current="true"{% endif %} href="?period=month&amp;date={{ end|date:'Y-m-d' }}">30 days</a>
+      </div>
+    </section>
+    {% include "attendance/calendar_nav.html" %}
+    <div class="chart-range">
+      <strong>{{ start|date:"M j" }} – {{ end|date:"M j, Y" }}</strong>
+      <span><i class="gcal-dot eaten"></i> Meals eaten <i class="gcal-dot workout"></i> Workouts</span>
+    </div>
+    <div class="trends">
+      {% for chart in charts %}
+      <article class="trend card">
+        {% include "attendance/chart_art.html" with unit=chart.unit only %}
+        <h2>{{ chart.title }}</h2>
+        <strong>{{ chart.total|floatformat:"-2" }}</strong> {{ chart.unit }}
+        <div class="bars">
+          {% for bar in chart.bars %}
+            <a href="{% if forloop.parentloop.counter > 2 %}{% url 'attendance:workouts' %}{% else %}{% url 'attendance:dashboard' %}{% endif %}?date={{ bar.day|date:'Y-m-d' }}"
+               aria-label="{{ bar.day|date:'M j' }} · {{ bar.value|floatformat:'-2' }} {{ chart.unit }}" style="--amount:{{ bar.height }}%">
+              <i {% if bar.value %}class="logged"{% endif %}></i>
+              {% if length == 7 %}<small>{{ bar.day|date:"D" }}</small>{% endif %}
+            </a>
+          {% endfor %}
+        </div>
+        {% if length == 30 %}<div class="endpoints"><small>{{ start|date:"M j" }}</small><small>{{ end|date:"M j" }}</small></div>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    <p>Choose a bar to open that day. Empty bars mean no recorded value. Workouts count once you add an activity.</p>
+  {% else %}
+    <form method="post" enctype="multipart/form-data" class="{% if section == 'profile' %}profile-editor{% else %}card personal-editor{% endif %}">
+      {% csrf_token %}
+      {% if section == "profile" %}
+        {% include "attendance/profile_editor.html" %}
+      {% else %}
+        <p class="eyebrow">TRAINING LOG</p><h1>Edit workout</h1>
+        {{ form.non_field_errors }}
+        {% for field in form %}{{ field.as_field_group }}{% endfor %}
+        {% for activity,header,rows in blocks %}
+          <fieldset><legend>{{ activity.name }}</legend>
+            {% if header %}{% for field in header %}{{ field.as_field_group }}{% endfor %}{% endif %}
+            {% for label,row in rows %}
+              <div class="edit-row"><b>{{ label }}</b>
+                {% for field in row %}<div>{{ field.as_field_group }}</div>{% endfor %}
+              </div>
+            {% endfor %}
+          </fieldset>
+        {% endfor %}
+        <button>Save changes</button>
+        <a href="{% url 'attendance:workouts' %}?date={{ original|date:'Y-m-d' }}#session-{{ pk }}">Cancel</a>
+      {% endif %}
+    </form>
+  {% endif %}
+</main>
+</body>
+</html>

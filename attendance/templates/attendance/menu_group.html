@@ -1,0 +1,44 @@
+<section class="group-card">
+  {% if group %}
+    <p class="eyebrow">MESS GROUP · {% if can_edit %}OWNER{% else %}MEMBER{% endif %}</p>
+    <h2>{{ group.name }}</h2>
+    {% if can_edit %}
+      <p>Share this code with your messmates. Anyone with it can join and view the group’s menus and photos.</p>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="group_id" value="{{ group.pk }}">
+        <code>{{ group.code }}</code>
+        <button name="action" value="rotate_code">Replace code</button>
+      </form>
+      <details><summary>Manage group</summary>
+        <p>Closing archives the shared menus and returns everyone to their private menus.</p>
+        <form method="post" onsubmit="return confirm('Close this group for everyone? This cannot be undone here.')">{% csrf_token %}
+          <input type="hidden" name="group_id" value="{{ group.pk }}">
+          <button name="action" value="close_group">Close group</button>
+        </form>
+      </details>
+    {% else %}
+      <p>Only the owner can edit this menu. Your attendance and food log stay private.</p>
+      <form method="post" onsubmit="return confirm('Leave this group and return to your private menu?')">{% csrf_token %}
+        <input type="hidden" name="group_id" value="{{ group.pk }}">
+        <button name="action" value="leave_group">Leave group</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <h2>Private menu</h2>
+    {% if user.is_authenticated %}
+      <p>Only you see this menu. Joining or creating a group switches to its menu without sharing your private entries.</p>
+      <div class="group-actions">
+        <form method="post">{% csrf_token %}
+          <input aria-label="Invite code" name="code" required maxlength="16" placeholder="Invite code" autocomplete="off">
+          <button name="action" value="join_group">Join group</button>
+        </form>
+        <form method="post">{% csrf_token %}
+          <input aria-label="Group name" name="name" required maxlength="80" placeholder="Your mess name">
+          <button name="action" value="create_group">Create group</button>
+        </form>
+      </div>
+    {% else %}
+      <p>This menu is saved in your guest session. <a href="{% url 'attendance:login' %}">Log in</a> to create or join a mess group.</p>
+    {% endif %}
+  {% endif %}
+</section>

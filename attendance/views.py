@@ -5,11 +5,14 @@ import json
 import os
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login as auth_login, logout as auth_logout
+from django.conf import settings
+from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.db import transaction
-from . import menu_log, workout_log
+from . import menu_access, menu_log, workout_log
+from django.http import HttpResponseForbidden
+from django.views.decorators.cache import never_cache
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -27,9 +30,6 @@ from .models import (
     WorkoutActivity, WorkoutSession, WorkoutSet,
 )
 
-User = get_user_model()
-
-
 MACRO_FIELDS = ("calories", "protein_g", "carbs_g", "fat_g")
 
 
@@ -41,7 +41,6 @@ def _macro_totals(queryset):
 def _get_owner_filter(request):
     """
     Returns query filter dict for scoping queries to the current authenticated user or guest session.
-    Also links legacy unassigned records to the first session so dev data is immediately visible.
     """
     if request.user.is_authenticated:
         return {"user": request.user}
@@ -49,11 +48,6 @@ def _get_owner_filter(request):
     if not request.session.session_key:
         request.session.create()
     session_key = request.session.session_key
-
-    # Claim unassigned legacy records for this first guest session
-    legacy_qs = MealAttendance.objects.filter(user__isnull=True, session_key__isnull=True)
-    if legacy_qs.exists() and not MealAttendance.objects.filter(session_key=session_key).exists():
-        legacy_qs.update(session_key=session_key)
 
     return {"user__isnull": True, "session_key": session_key}
 
@@ -93,22 +87,6 @@ def _claim_guest_records(request, user):
                 record.save()
             migrated_count += 1
 
-    # Also claim unassigned legacy records if this is the only registered user
-    if User.objects.count() == 1:
-        unassigned_legacy = list(
-            MealAttendance.objects.filter(user__isnull=True, session_key__isnull=True)
-            .prefetch_related("foods")
-        )
-        for record in unassigned_legacy:
-            existing = MealAttendance.objects.filter(user=user, date=record.date, meal=record.meal).first()
-            if existing:
-                record.foods.all().update(attendance=existing)
-                record.delete()
-            else:
-                record.user = user
-                record.save()
-            migrated_count += 1
-
     workout_qs = WorkoutSession.objects.filter(user__isnull=True, session_key=session_key) if session_key else WorkoutSession.objects.none()
     workout_count = workout_qs.count()
     workout_qs.update(user=user, session_key=None)
@@ -121,6 +99,10 @@ def _claim_guest_records(request, user):
             guest_goal.user = user
             guest_goal.session_key = None
             guest_goal.save()
+    if session_key:
+        WeeklyMenu.objects.filter(session_key=session_key).exclude(
+            week_start__in=WeeklyMenu.objects.filter(user=user).values("week_start")
+        ).update(user=user, session_key=None)
     return migrated_count, workout_count
 
 
@@ -267,7 +249,7 @@ def dashboard(request):
             "dot_aria_label": f"{sum(1 for d in dots if d == 'eaten')} meals eaten",
         })
 
-    menu = WeeklyMenu.objects.filter(week_start=week_start).first()
+    menu = menu_access.menus(request).filter(week_start=week_start).first()
     menu_entries = {
         (entry.day_of_week, entry.meal): entry.dishes
         for entry in menu.entries.all()
@@ -362,6 +344,7 @@ def update_attendance(request):
         items, missing = [], []
         if mode == "menu":
             dishes = WeeklyMenuEntry.objects.filter(
+                menu__in=menu_access.menus(request),
                 menu__week_start=selected_date - timedelta(days=selected_date.weekday()),
                 day_of_week=selected_date.weekday(), meal=meal,
             ).values_list("dishes", flat=True).first()
@@ -464,6 +447,7 @@ def meal_foods(request, attendance_id):
     empty_totals = {field: Decimal("0") for field in MACRO_FIELDS}
     week_start = attendance.date - timedelta(days=attendance.date.weekday())
     menu_entry = WeeklyMenuEntry.objects.filter(
+        menu__in=menu_access.menus(request),
         menu__week_start=week_start,
         day_of_week=attendance.date.weekday(),
         meal=attendance.meal,
@@ -571,21 +555,40 @@ def _requested_week(raw_week):
     return requested - timedelta(days=requested.weekday())
 
 
+@never_cache
 @require_http_methods(["GET", "POST"])
 def weekly_menu(request):
     raw_week = request.POST.get("week_start") or request.GET.get("week")
     week_start = _requested_week(raw_week)
-    menu, _ = WeeklyMenu.objects.get_or_create(week_start=week_start)
+    group = menu_access.current_group(request)
+    can_edit = not group or group.owner_id == request.user.pk
+    action = request.POST.get("action", "save")
+    scope = str(group.pk) if group else "private"
+    if request.method == "POST":
+        if action not in ("save", "analyze"):
+            return menu_access.manage_group(request, action, week_start)
+        if not can_edit or request.POST.get("scope") != scope:
+            return HttpResponseForbidden("Menu access changed. Reload the weekly menu.")
+        if action == "analyze" and not settings.MENU_UPLOADS_ENABLED:
+            messages.error(request, "Menu photo storage is unavailable. Please enter dishes manually.")
+            return redirect(f"{request.path}?week={week_start.isoformat()}")
+    if group:
+        owner = {"group": group}
+    elif request.user.is_authenticated:
+        owner = {"user": request.user}
+    else:
+        if not request.session.session_key:
+            request.session.create()
+        owner = {"session_key": request.session.session_key}
+    if request.method == "POST":
+        menu, _ = WeeklyMenu.objects.get_or_create(week_start=week_start, **owner)
+    else:
+        menu = WeeklyMenu.objects.filter(week_start=week_start, **owner).first()
     weekdays = list(WeeklyMenuEntry.Day.choices)
     meals = list(MealAttendance.Meal.choices)
-    entries = {
-        (entry.day_of_week, entry.meal): entry.dishes
-        for entry in menu.entries.all()
-    }
     photo_form = WeeklyMenuPhotoForm(instance=menu)
 
     if request.method == "POST":
-        action = request.POST.get("action", "save")
         if action == "analyze":
             photo_form = WeeklyMenuPhotoForm(request.POST, request.FILES, instance=menu)
             if photo_form.is_valid():
@@ -618,7 +621,6 @@ def weekly_menu(request):
             else:
                 messages.error(request, "Choose a valid menu image.")
         else:
-            menu, _ = WeeklyMenu.objects.get_or_create(week_start=week_start)
             for day_index, _day_label in weekdays:
                 for meal, _meal_label in meals:
                     field_name = f"entry-{day_index}-{meal}"
@@ -638,7 +640,7 @@ def weekly_menu(request):
     entries = {
         (entry.day_of_week, entry.meal): entry.dishes
         for entry in menu.entries.all()
-    }
+    } if menu else {}
     menu_days = [
         {"index": day_index, "label": day_label, "meals": [
             {"key": meal, "label": meal_label,
@@ -648,6 +650,9 @@ def weekly_menu(request):
         for day_index, day_label in weekdays
     ]
     return render(request, "attendance/weekly_menu.html", {
+        "group": group,
+        "scope": scope,
+        "can_edit": can_edit,
         "menu": menu,
         "week_start": week_start,
         "week_end": week_start + timedelta(days=6),
@@ -656,6 +661,7 @@ def weekly_menu(request):
         "menu_days": menu_days,
         "photo_form": photo_form,
         "has_openai_key": bool(os.environ.get("OPENAI_API_KEY")),
+        "uploads_enabled": settings.MENU_UPLOADS_ENABLED,
     })
 
 
@@ -703,7 +709,7 @@ def workouts(request):
             if form.is_valid():
                 activity = workout_log.log_activity(workout, form.cleaned_data)
                 return redirect(f"{reverse('attendance:workouts')}?date={workout.date.isoformat()}#activity-{activity.pk}")
-            messages.error(request, form.errors.as_text())
+            messages.error(request, " ".join(str(error) for errors in form.errors.values() for error in errors))
         elif action in ("add_set", "add_lap"):
             strength = action == "add_set"
             kinds = [WorkoutActivity.Kind.STRENGTH] if strength else [
@@ -722,7 +728,7 @@ def workouts(request):
                     elif not workout_log.add_laps(activity, form.cleaned_data):
                         messages.error(request, "This would exceed 24 hours or 99,999 km for one activity.")
                     return redirect(f"{reverse('attendance:workouts')}?date={activity.session.date.isoformat()}#activity-{activity.pk}")
-                messages.error(request, form.errors.as_text())
+                messages.error(request, " ".join(str(error) for errors in form.errors.values() for error in errors))
         elif action == "delete_session":
             workout = get_object_or_404(WorkoutSession, pk=request.POST.get("session_id"), **owner_filter)
             workout.delete()

@@ -34,7 +34,7 @@ class WeeklyMenuEntryInline(admin.TabularInline):
 
 @admin.register(WeeklyMenu)
 class WeeklyMenuAdmin(admin.ModelAdmin):
-    list_display = ("week_start", "updated_at")
+    list_display = ("week_start", "user", "group", "updated_at")
     ordering = ("-week_start",)
     inlines = (WeeklyMenuEntryInline,)
 

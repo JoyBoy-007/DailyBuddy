@@ -1,4 +1,5 @@
 from decimal import Decimal
+import secrets
 from pathlib import Path
 
 from django.conf import settings
@@ -106,13 +107,47 @@ def validate_menu_image(upload):
         raise ValidationError("The file contents do not match a supported image type.")
 
 
+def new_invite_code():
+    return secrets.token_hex(8).upper()
+
+
+class MessGroup(models.Model):
+    name = models.CharField(max_length=80)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    code = models.CharField(max_length=16, unique=True, default=new_invite_code)
+    active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.name
+
+
+class MessMembership(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    group = models.ForeignKey(MessGroup, related_name="members", on_delete=models.CASCADE)
+
+
 class WeeklyMenu(models.Model):
-    week_start = models.DateField(unique=True, help_text="Monday of this menu week")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE)
+    group = models.ForeignKey(MessGroup, null=True, blank=True, on_delete=models.CASCADE)
+    session_key = models.CharField(max_length=40, null=True, blank=True, editable=False)
+    week_start = models.DateField(help_text="Monday of this menu week")
     photo = models.FileField(upload_to="menus/%Y/%m/", validators=[validate_menu_image], blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-week_start"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "week_start"], name="weekly_menu_user"),
+            models.UniqueConstraint(fields=["group", "week_start"], name="weekly_menu_group"),
+            models.UniqueConstraint(fields=["session_key", "week_start"], name="weekly_menu_guest"),
+            # All-null historical menus have unknown ownership and stay unassigned.
+            models.CheckConstraint(
+                condition=(models.Q(group__isnull=True, session_key__isnull=True)
+                           | models.Q(user__isnull=True, session_key__isnull=True)
+                           | models.Q(user__isnull=True, group__isnull=True)),
+                name="weekly_menu_single_owner",
+            ),
+        ]
 
     def __str__(self):
         return f"Menu for week of {self.week_start}"
@@ -298,3 +333,10 @@ class Friendship(models.Model):
             models.CheckConstraint(condition=models.Q(lower__lt=models.F("higher")), name="ordered_friend_pair"),
             models.UniqueConstraint(fields=["lower", "higher"], name="unique_friend_pair"),
         ]
+
+
+class Profile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    display_name = models.CharField(max_length=40, blank=True)
+    avatar = models.BinaryField(blank=True, default=bytes)
+    period = models.CharField(max_length=5, choices=[("week", "Weekly"), ("month", "Monthly")], default="week")

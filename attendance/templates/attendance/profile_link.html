@@ -1,0 +1,5 @@
+<a class="user-greeting" aria-label="Profile and settings" href="{% url 'attendance:profile' %}">
+  {% if user.profile.avatar %}<img class="user-avatar" src="{% url 'attendance:avatar' %}" alt="">
+  {% else %}<span class="user-avatar">{{ user.profile.display_name|default:user.username|first|upper }}</span>{% endif %}
+  <span class="user-name">{{ user.profile.display_name|default:user.username }}</span>
+</a>

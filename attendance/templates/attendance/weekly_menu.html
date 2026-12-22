@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Weekly menu · DailyBuddy</title>
   {% include "attendance/theme_head.html" %}
-  <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}">
+  <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}?v=2">
 </head>
 <body>
   <main class="shell menu-shell" data-swipe-section="menu" data-swipe-week="{{ week_start|date:'Y-m-d' }}">
@@ -18,10 +18,7 @@
       <div class="user-nav">
         {% include "attendance/theme_switch.html" %}
         {% if user.is_authenticated %}
-          <span class="user-greeting">
-            <span class="user-avatar">{{ user.username|make_list|first|upper }}</span>
-            <span class="user-name">{{ user.username }}</span>
-          </span>
+          {% include "attendance/profile_link.html" %}
           {% if user.is_staff %}
             <a class="admin-link" href="{% url 'admin:index' %}">Admin</a>
           {% endif %}
@@ -48,7 +45,7 @@
     <section class="intro food-intro">
       <p class="eyebrow">YOUR MESS SCHEDULE</p>
       <h1>Weekly menu</h1>
-      <p class="subtitle">Upload a photo to fill the week’s meals, then review and edit the dishes.</p>
+      <p class="subtitle">{{ week_start|date:'M j' }} – {{ week_end|date:'M j, Y' }}</p>
       <form class="date-picker week-picker" method="get">
         <label for="week">Week of</label>
         <input id="week" name="week" type="date" value="{{ week_start|date:'Y-m-d' }}">
@@ -56,6 +53,12 @@
       </form>
     </section>
 
+    {% include "attendance/menu_group.html" %}
+    {% if menu.photo %}<a class="menu-photo-link" href="{% url 'attendance:menu_photo' menu.pk %}">Download menu photo</a>{% endif %}
+    {% if can_edit and not uploads_enabled %}
+      <p class="menu-review-note">Photo uploads are unavailable. You can still enter dishes below.</p>
+    {% endif %}
+    {% if can_edit and uploads_enabled %}
     <section class="menu-upload-card">
       <div class="menu-upload-copy"><span class="menu-upload-icon" aria-hidden="true">↑</span><div><h2>Fill from a menu photo</h2><p>Use a clear photo or scan of your weekly menu (JPG, PNG, or WebP, up to 10 MB).</p></div></div>
       {% if not has_openai_key %}<p class="api-note">Photo analysis needs an OpenAI API key in <code>OPENAI_API_KEY</code>. You can still enter and edit the menu below.</p>{% endif %}
@@ -64,29 +67,37 @@
         <label class="menu-file-label" for="id_photo">{% if menu.photo %}Choose another photo{% else %}Choose menu photo{% endif %}</label>
         {{ photo_form.photo }}
         {% for error in photo_form.photo.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-        {% if menu.photo %}<a class="menu-photo-link" href="{{ menu.photo.url }}" target="_blank" rel="noopener">View uploaded menu</a>{% endif %}
+        <input type="hidden" name="scope" value="{{ scope }}">
         <button class="save-food analyze-button" type="submit">Analyze and fill meals <span aria-hidden="true">→</span></button>
       </form>
       <p class="menu-review-note">Dish names are extracted; nutrition values aren’t inferred from the menu. Check the results for accuracy.</p>
     </section>
 
+    {% endif %}
     <form class="menu-editor" method="post">
+      {% if can_edit %}
+      <input type="hidden" name="scope" value="{{ scope }}">
       {% csrf_token %}<input type="hidden" name="week_start" value="{{ week_start|date:'Y-m-d' }}"><input type="hidden" name="action" value="save">
       <div class="section-heading menu-editor-heading"><div><p class="eyebrow">{{ week_start|date:'M j' }} – {{ week_end|date:'M j, Y' }}</p><h2>Edit meals</h2></div><button class="save-food" type="submit">Save weekly menu <span aria-hidden="true">✓</span></button></div>
       <p class="menu-editor-help">Edit any dish names below. Separate multiple dishes with commas.</p>
+      {% elif not menu.entries.all %}<p>No dishes have been posted for this week.</p>{% endif %}
       <div class="menu-day-list">
         {% for day in menu_days %}
         <section class="menu-day-card">
           <h3>{{ day.label }}</h3>
           <div class="menu-day-meals">
             {% for meal in day.meals %}
-            <label class="menu-entry"><span>{{ meal.label }}</span><input type="text" name="entry-{{ day.index }}-{{ meal.key }}" value="{{ meal.dishes }}" maxlength="600" placeholder="Not listed"></label>
+            {% if can_edit %}
+              <label class="menu-entry"><span>{{ meal.label }}</span><input type="text" name="entry-{{ day.index }}-{{ meal.key }}" value="{{ meal.dishes }}" maxlength="600" placeholder="Not listed"></label>
+            {% else %}
+              <div class="menu-entry"><span>{{ meal.label }}</span><b>{{ meal.dishes|default:"Not listed" }}</b></div>
+            {% endif %}
             {% endfor %}
           </div>
         </section>
         {% endfor %}
       </div>
-      <button class="save-food menu-save-bottom" type="submit">Save weekly menu <span aria-hidden="true">✓</span></button>
+      {% if can_edit %}<button class="save-food menu-save-bottom" type="submit">Save weekly menu <span aria-hidden="true">✓</span></button>{% endif %}
     </form>
     <footer><span>This menu repeats for the selected week only.</span><span>Always review photo analysis before saving.</span></footer>
   </main>

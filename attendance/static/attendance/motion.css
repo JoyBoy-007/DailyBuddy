@@ -1,0 +1,349 @@
+:root {
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-gentle: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --dur-fast: 240ms;
+  --dur-med: 380ms;
+  --dur-slow: 460ms;
+}
+
+/* Prevent horizontal layout jumps when switching between taller and shorter tabs */
+html {
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Cross-document View Transitions (Chrome/Edge/Safari) */
+  @view-transition {
+    navigation: auto;
+  }
+
+  .topbar {
+    view-transition-name: site-topbar;
+  }
+
+  /* Each page has exactly one of these containers, so view-transition-name stays unique. */
+  :is(.day-layout, .workout-layout, .friends-grid, .food-layout, .auth-split) {
+    view-transition-name: page-content;
+  }
+
+  ::view-transition-group(site-topbar) {
+    animation-duration: 380ms;
+    animation-timing-function: var(--ease-smooth);
+  }
+
+  ::view-transition-old(site-topbar),
+  ::view-transition-new(site-topbar) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 420ms;
+    animation-timing-function: var(--ease-smooth);
+  }
+
+  ::view-transition-old(page-content) {
+    animation: db-content-out 260ms var(--ease-gentle) both;
+  }
+
+  ::view-transition-new(page-content) {
+    animation: db-content-in 420ms var(--ease-smooth) both;
+  }
+
+  :root[data-nav-dir="forward"]::view-transition-old(page-content) {
+    animation: db-slide-out-left 260ms var(--ease-gentle) both;
+  }
+
+  :root[data-nav-dir="forward"]::view-transition-new(page-content) {
+    animation: db-slide-in-right 420ms var(--ease-smooth) both;
+  }
+
+  :root[data-nav-dir="back"]::view-transition-old(page-content) {
+    animation: db-slide-out-right 260ms var(--ease-gentle) both;
+  }
+
+  :root[data-nav-dir="back"]::view-transition-new(page-content) {
+    animation: db-slide-in-left 420ms var(--ease-smooth) both;
+  }
+
+  /* Fallback directional entrance for browsers without cross-document View Transitions */
+  :root[data-tab-anim="forward"] .shell > :not(.topbar) {
+    animation: db-fallback-in-right 420ms var(--ease-smooth) both;
+  }
+
+  :root[data-tab-anim="back"] .shell > :not(.topbar) {
+    animation: db-fallback-in-left 420ms var(--ease-smooth) both;
+  }
+
+  /* Sliding active tab indicator inside .site-nav */
+  .site-nav.has-nav-indicator {
+    position: relative;
+  }
+
+  .site-nav.has-nav-indicator a {
+    position: relative;
+    z-index: 1;
+    transition: color 300ms var(--ease-smooth);
+  }
+
+  .site-nav.has-nav-indicator a.is-active,
+  .site-nav.has-nav-indicator a.is-active:hover {
+    background: transparent !important;
+  }
+
+  .site-nav .nav-indicator {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    border-radius: 8px;
+    background: var(--mint);
+    pointer-events: none;
+    will-change: transform, width;
+    opacity: 0;
+    transition:
+      transform 400ms var(--ease-smooth),
+      width 400ms var(--ease-smooth),
+      height 300ms var(--ease-smooth),
+      background-color 360ms var(--ease-smooth),
+      opacity 220ms var(--ease-smooth);
+  }
+
+  :root[data-theme="night"] .site-nav .nav-indicator {
+    background: var(--mint);
+    box-shadow: inset 0 0 0 1px #386953;
+  }
+
+  /* Silky Day/Night palette cross-fade — GPU-friendly, no box-shadow thrash */
+  :root.theme-transitioning,
+  :root.theme-transitioning body,
+  :root.theme-transitioning :is(
+    .topbar, .site-nav a, .nav-indicator, .user-greeting, .auth-logout-btn,
+    .guest-banner, .guest-indicator-pill, .gcal-widget, .gcal-btn-today,
+    .gcal-calendar-icon-btn, .gcal-picker-dropdown, .gcal-day-cell,
+    .gcal-day-number, .nutrition-panel, .meal-card, .meal-info p, .choice,
+    .status-pill, .food-photo-pill, .food-card, .food-item, .macro-summary,
+    .macro-stat, .menu-upload-card, .menu-day-card, .planned-foods-note,
+    .photo-preview-box, .session-card, .activity-card, .set-row, .builder,
+    .builder-fields, .tracking-mode, .repeat-preview, .board-list-card,
+    .score, .rank-badge, .member-avatar, .friends-card, .handle-box,
+    .privacy-note, .connection-avatar, .quiet, .auth-split, .auth-panel,
+    .auth-card, .auth-guest-btn, .auth-submit-btn, .btn-primary,
+    .primary-submit, .small-submit, .save-food, .date-button,
+    .confirm-meal, input, select, textarea, .auth-page
+  ) {
+    transition-property: background-color, border-color, color !important;
+    transition-duration: 420ms !important;
+    transition-timing-function: var(--ease-smooth) !important;
+  }
+
+  /* Smooth sliding sun/moon thumb synced to palette fade */
+  .theme-switch::before {
+    transition:
+      transform 400ms var(--ease-smooth),
+      background-color 380ms var(--ease-smooth);
+  }
+
+  .theme-switch svg {
+    transition:
+      color 320ms var(--ease-smooth),
+      transform 380ms var(--ease-smooth);
+  }
+
+  .theme-switch:not([hidden]):active::before {
+    transform: scale(0.94);
+  }
+
+  .theme-switch[aria-checked="true"]:not([hidden]):active::before {
+    transform: translateX(100%) scale(0.94);
+  }
+
+  /* Unified, calmer interactive transitions (no choppy `transition: all`) */
+  :is(
+    .site-nav a, .auth-link, .auth-btn, .auth-logout-btn, .admin-link,
+    .choice, .clear-choice, .food-action, .food-photo-pill, .menu-link,
+    .photo-cta-btn, .photo-analyze-btn, .photo-add-all-btn, .photo-add-single,
+    .photo-fill-single, .photo-discard-single, .save-food, .calculate-food,
+    .remove-food, .planned-food-chip, .small-submit, .primary-submit,
+    .builder-modes label, .tracking-mode label, .more-set, .remove-set,
+    .auth-submit-btn, .auth-guest-btn, .auth-password-toggle, .auth-back-link,
+    .btn-primary, .copy-handle-btn, .quiet, .date-nav-button,
+    .gcal-btn-today, .gcal-icon-btn, .gcal-title-btn, .gcal-week-nav,
+    .gcal-calendar-icon-btn, .gcal-day-cell, .gcal-day-number, .gcal-picker-day,
+    .confirm-meal button
+  ) {
+    transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+    transition-duration: 260ms;
+    transition-timing-function: var(--ease-smooth);
+  }
+
+  /* Smooth card & row hover surfaces */
+  :is(.meal-card, .session-card, .activity-card, .score:not(.headings), .food-item, .menu-day-card) {
+    transition:
+      background-color 280ms var(--ease-smooth),
+      border-color 280ms var(--ease-smooth),
+      box-shadow 320ms var(--ease-smooth),
+      transform 280ms var(--ease-smooth);
+  }
+
+  /* Soft tactile press feedback */
+  :is(
+    .choice, .auth-submit-btn, .auth-guest-btn, .btn-primary, .primary-submit,
+    .small-submit, .save-food, .photo-cta-btn, .photo-analyze-btn,
+    .photo-add-all-btn, .photo-add-single, .copy-handle-btn, .gcal-btn-today,
+    .gcal-icon-btn, .builder-modes label, .tracking-mode label, .confirm-meal button
+  ):active {
+    transform: translateY(0) scale(0.978);
+    transition-duration: 120ms;
+  }
+
+  /* Smooth form focus rings */
+  :is(input, select, textarea) {
+    transition:
+      background-color 240ms var(--ease-smooth),
+      border-color 240ms var(--ease-smooth),
+      box-shadow 260ms var(--ease-smooth),
+      color 240ms var(--ease-smooth);
+  }
+
+  /* Smooth native <dialog> entrance/exit for meal confirmation */
+  .confirm-meal {
+    opacity: 0;
+    transform: translateY(14px) scale(0.965);
+    transition:
+      opacity 300ms var(--ease-smooth),
+      transform 380ms var(--ease-smooth),
+      overlay 340ms allow-discrete,
+      display 340ms allow-discrete;
+  }
+
+  .confirm-meal[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .confirm-meal[open] {
+      opacity: 0;
+      transform: translateY(14px) scale(0.965);
+    }
+  }
+
+  .confirm-meal::backdrop {
+    background: rgba(7, 28, 25, 0);
+    backdrop-filter: blur(0px);
+    transition:
+      background-color 320ms var(--ease-smooth),
+      backdrop-filter 320ms var(--ease-smooth),
+      overlay 340ms allow-discrete,
+      display 340ms allow-discrete;
+  }
+
+  .confirm-meal[open]::backdrop {
+    background: rgba(7, 28, 25, 0.62);
+    backdrop-filter: blur(4px);
+  }
+
+  @starting-style {
+    .confirm-meal[open]::backdrop {
+      background: rgba(7, 28, 25, 0);
+      backdrop-filter: blur(0px);
+    }
+  }
+
+  /* Smooth calendar picker dropdown */
+  .gcal-picker-dropdown {
+    transform-origin: top left;
+    animation: db-pop-in 300ms var(--ease-smooth) both;
+  }
+
+  .gcal-caret {
+    transition: transform 300ms var(--ease-smooth);
+  }
+
+  /* Smooth progress ring & streak bars */
+  .energy-ring circle + circle {
+    transition: stroke-dasharray 680ms var(--ease-smooth), stroke 360ms var(--ease-smooth);
+  }
+
+  .calorie-goal-track span {
+    transition: width 520ms var(--ease-smooth);
+  }
+
+  .meter i {
+    transition: background-color 320ms var(--ease-smooth);
+  }
+
+  /* Smooth workout builder mode switches & photo reveals */
+  .builder-fields fieldset[data-activity]:not([hidden]),
+  .photo-preview-box:not([hidden]),
+  .photo-analysis-results:not([hidden]) {
+    animation: db-soft-reveal 340ms var(--ease-smooth) both;
+  }
+}
+
+@keyframes db-content-out {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes db-content-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes db-slide-out-left {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-18px); }
+}
+
+@keyframes db-slide-in-right {
+  from { opacity: 0; transform: translateX(22px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes db-slide-out-right {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(18px); }
+}
+
+@keyframes db-slide-in-left {
+  from { opacity: 0; transform: translateX(-22px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes db-fallback-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes db-fallback-in-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes db-pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes db-soft-reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

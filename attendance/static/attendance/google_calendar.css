@@ -290,12 +290,13 @@
   box-shadow: 0 8px 28px rgba(60, 64, 67, 0.18), 0 2px 8px rgba(60, 64, 67, 0.08);
   padding: 16px;
   z-index: 1000;
-  animation: gcalFadeIn 0.15s ease-out;
+  transform-origin: top left;
+  animation: gcalFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes gcalFadeIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .gcal-picker-header {
@@ -342,7 +343,7 @@
   color: #3c4043;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.1s ease;
+  transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .gcal-picker-day:hover {

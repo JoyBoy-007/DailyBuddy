@@ -1,12 +1,12 @@
-<section class="gcal-widget" aria-label="Calendar navigation" data-selected-date="{{ selected_date|date:'Y-m-d' }}" data-today="{{ today|date:'Y-m-d' }}">
+<section class="gcal-widget" aria-label="Calendar navigation" data-query="{{ calendar_query }}" data-selected-date="{{ selected_date|date:'Y-m-d' }}" data-today="{{ today|date:'Y-m-d' }}">
   <div class="gcal-toolbar">
     <div class="gcal-toolbar-left">
-      <a class="gcal-btn-today {% if is_today_selected %}is-active{% endif %}" href="?date={{ today|date:'Y-m-d' }}" aria-label="Go to Today">Today</a>
+      <a class="gcal-btn-today {% if is_today_selected %}is-active{% endif %}" href="?date={{ today|date:'Y-m-d' }}{{ calendar_query }}" aria-label="Go to Today">Today</a>
       <div class="gcal-nav-group">
-        <a class="gcal-icon-btn" href="?date={{ previous_date|date:'Y-m-d' }}" aria-label="Previous day" title="Previous day">
+        <a class="gcal-icon-btn" href="?date={{ previous_date|date:'Y-m-d' }}{{ calendar_query }}" aria-label="Previous day" title="Previous day">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
         </a>
-        <a class="gcal-icon-btn" href="?date={{ next_date|date:'Y-m-d' }}" aria-label="Next day" title="Next day">
+        <a class="gcal-icon-btn" href="?date={{ next_date|date:'Y-m-d' }}{{ calendar_query }}" aria-label="Next day" title="Next day">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
         </a>
       </div>
@@ -16,8 +16,8 @@
       </button>
     </div>
     <div class="gcal-toolbar-right">
-      <a class="gcal-week-nav" href="?date={{ previous_week_iso }}" title="Previous week">‹ Week</a>
-      <a class="gcal-week-nav" href="?date={{ next_week_iso }}" title="Next week">Week ›</a>
+      <a class="gcal-week-nav" href="?date={{ previous_week_iso }}{{ calendar_query }}" title="Previous week">‹ Week</a>
+      <a class="gcal-week-nav" href="?date={{ next_week_iso }}{{ calendar_query }}" title="Next week">Week ›</a>
       <button class="gcal-calendar-icon-btn" id="gcal-open-month" type="button" title="Open mini calendar" aria-label="Open mini calendar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
       </button>
@@ -27,7 +27,7 @@
   <div class="gcal-week-strip" role="tablist" aria-label="Days of this week">
     {% for day in week_days %}
     <a class="gcal-day-cell {% if day.is_selected %}is-selected{% endif %} {% if day.is_today %}is-today{% endif %}"
-       href="?date={{ day.iso }}" role="tab"
+       href="?date={{ day.iso }}{{ calendar_query }}" role="tab"
        aria-selected="{% if day.is_selected %}true{% else %}false{% endif %}"
        title="{{ day.date|date:'l, F j, Y' }}">
       <span class="gcal-day-name">{{ day.weekday_short }}</span>
@@ -49,6 +49,6 @@
     </div>
     <div class="gcal-picker-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
     <div class="gcal-picker-days" id="gcal-picker-grid"></div>
-    <div class="gcal-picker-footer"><a class="gcal-picker-jump-today" href="?date={{ today|date:'Y-m-d' }}">Jump to Today</a></div>
+    <div class="gcal-picker-footer"><a class="gcal-picker-jump-today" href="?date={{ today|date:'Y-m-d' }}{{ calendar_query }}">Jump to Today</a></div>
   </div>
 </section>

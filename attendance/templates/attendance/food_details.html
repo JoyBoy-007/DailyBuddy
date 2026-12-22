@@ -21,10 +21,7 @@
       <div class="user-nav">
         {% include "attendance/theme_switch.html" %}
         {% if user.is_authenticated %}
-        <span class="user-greeting">
-          <span class="user-avatar">{{ user.username|make_list|first|upper }}</span>
-          <span class="user-name">{{ user.username }}</span>
-        </span>
+        {% include "attendance/profile_link.html" %}
         {% if user.is_staff %}
         <a class="admin-link" href="{% url 'admin:index' %}">Admin</a>
         {% endif %}
@@ -435,10 +432,10 @@
           itemDiv.innerHTML = `
             <div class="food-item-main">
               <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px;">
-                <h3 style="margin:0;">${item.name}</h3>
+                <h3 style="margin:0;"></h3>
                 <span class="photo-detected-tag">Detected</span>
               </div>
-              <p style="margin:0 0 6px;color:var(--muted);font-size:10px;">${item.serving || "1 serving"} · ${Math.round(item.calories || 0)} kcal</p>
+              <p style="margin:0 0 6px;color:var(--muted);font-size:10px;"></p>
               <div class="food-macros">
                 <span>Protein <strong>${Number(item.protein_g || 0).toFixed(1)} g</strong></span>
                 <span>Carbs <strong>${Number(item.carbs_g || 0).toFixed(1)} g</strong></span>
@@ -448,9 +445,12 @@
             <div class="photo-item-actions">
               <button class="photo-add-single" type="button" data-index="${index}" title="Add only this item to meal">+ Add</button>
               <button class="choice photo-fill-single" type="button" data-index="${index}" title="Load into manual entry form below to adjust">Edit ✎</button>
-              <button class="photo-discard-single" type="button" data-index="${index}" title="Remove from list" aria-label="Remove ${item.name}">✕</button>
+              <button class="photo-discard-single" type="button" data-index="${index}" title="Remove from list">✕</button>
             </div>
           `;
+          itemDiv.querySelector("h3").textContent = item.name;
+          itemDiv.querySelector("p").textContent = `${item.serving || "1 serving"} · ${Math.round(item.calories || 0)} kcal`;
+          itemDiv.querySelector(".photo-discard-single").setAttribute("aria-label", "Remove " + item.name);
           photoList.appendChild(itemDiv);
         });
 

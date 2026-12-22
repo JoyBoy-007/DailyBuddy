@@ -42,6 +42,8 @@ python manage.py check
 
 ## Configuration
 
+For production, follow [Deploying DailyBuddy on Render](DEPLOY.md). Run `python backup_local.py` before migrating local data.
+
 The local development settings use SQLite and the Asia/Kolkata time zone. For deployment, set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, and `DJANGO_ALLOWED_HOSTS` in the environment. Do not commit secrets or the local SQLite database.
 
 Menu photo analysis requires an OpenAI API key with Responses API access. Keep the key on the server; do not put it in source code or a browser script. On PowerShell, set it for the current terminal before starting Django:

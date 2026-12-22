@@ -20,7 +20,7 @@
       <div class="user-nav">
         {% include "attendance/theme_switch.html" %}
         {% if user.is_authenticated %}
-          <span class="user-greeting"><span class="user-avatar">{{ user.username|make_list|first|upper }}</span><span class="user-name">{{ user.username }}</span></span>
+          {% include "attendance/profile_link.html" %}
           <form method="post" action="{% url 'attendance:logout' %}" style="margin:0;">{% csrf_token %}<button type="submit" class="auth-logout-btn">Log out</button></form>
         {% else %}
           <div class="guest-indicator-pill"><span class="guest-dot"></span> Guest Mode</div>
@@ -47,6 +47,7 @@
           <article class="session-card" id="session-{{ session.pk }}">
             <header class="session-heading">
               <div><span class="session-date">{{ session.date|date:"M j" }}</span><h3>{{ session.title }}</h3>{% if session.notes %}<p>{{ session.notes }}</p>{% endif %}</div>
+              <a class="edit-workout" href="{% url 'attendance:edit_workout' session.pk %}">Edit workout</a>
               <form method="post" class="delete-session-form" onsubmit="return confirm('Delete this workout session and all of its activity?');">{% csrf_token %}<input type="hidden" name="action" value="delete_session"><input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}"><input type="hidden" name="session_id" value="{{ session.id }}"><button type="submit" aria-label="Delete {{ session.title }}">Delete</button></form>
             </header>
             {% for activity in session.activities.all %}

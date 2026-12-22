@@ -20,10 +20,7 @@
       <div class="user-nav">
         {% include "attendance/theme_switch.html" %}
         {% if user.is_authenticated %}
-          <span class="user-greeting">
-            <span class="user-avatar">{{ user.username|make_list|first|upper }}</span>
-            <span class="user-name">{{ user.username }}</span>
-          </span>
+          {% include "attendance/profile_link.html" %}
           {% if user.is_staff %}
             <a class="admin-link" href="{% url 'admin:index' %}">Admin</a>
           {% endif %}
@@ -64,7 +61,7 @@
           <h1>Meals &amp; nutrition</h1>
         </div>
         <a class="menu-link" href="{% url 'attendance:weekly_menu' %}?week={{ menu_week_start|date:'Y-m-d' }}">
-          {% if has_weekly_menu %}View this week’s menu{% else %}+ Add this week’s menu{% endif %}
+          Weekly menu &amp; groups
         </a>
       </div>
       {% include "attendance/calendar_nav.html" %}
