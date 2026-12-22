@@ -1,21 +1,11 @@
 (() => {
   const section = document.querySelector("[data-swipe-section]");
-  if (!section || !("ontouchstart" in window)) return;
+  if (!section) return;
 
-  const order = ["meals", "workouts", "menu"];
-  const paths = { meals: "/", workouts: "/workouts/", menu: "/menu/" };
+  const tabs = Array.from(section.querySelectorAll(".site-nav a[href]"));
+  const active = tabs.findIndex(tab => tab.getAttribute("aria-current") === "page");
+  if (active < 0) return;
   let start = null;
-
-  const selectedDate = () => {
-    const current = new URL(window.location.href);
-    return section.dataset.swipeDate || current.searchParams.get("date") || new Date().toISOString().slice(0, 10);
-  };
-
-  const mondayFor = (isoDate) => {
-    const day = new Date(`${isoDate}T00:00:00Z`);
-    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
-    return day.toISOString().slice(0, 10);
-  };
 
   section.addEventListener("touchstart", (event) => {
     if (event.touches.length !== 1 || event.target.closest(
@@ -34,19 +24,17 @@
     start = null;
     if (Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
 
-    const currentSection = section.dataset.swipeSection;
-    const currentIndex = order.indexOf(currentSection);
-    const destination = order[currentIndex + (dx < 0 ? 1 : -1)];
+    const destination = tabs[active + (dx < 0 ? 1 : -1)];
     if (!destination) return;
 
-    const day = selectedDate();
-    const url = new URL(paths[destination], window.location.origin);
-    if (destination === "menu") {
-      url.searchParams.set("week", section.dataset.swipeWeek || mondayFor(day));
-    } else {
-      url.searchParams.set("date", currentSection === "menu" ? (section.dataset.swipeWeek || mondayFor(day)) : day);
-    }
-    window.location.assign(url.toString());
+    // Reuse the tab animation and carry the date across the leaderboard.
+    const original = destination.href;
+    const url = new URL(original);
+    const day = section.dataset.swipeDate || new URL(window.location.href).searchParams.get("date");
+    if (day) url.searchParams.set("date", day);
+    destination.href = url.href;
+    destination.click();
+    destination.href = original;
   }, { passive: true });
 
   section.addEventListener("touchcancel", () => { start = null; }, { passive: true });

@@ -47,7 +47,7 @@
         {% endif %}
       </div>
     </header>
-    <p class="swipe-hint">Swipe left or right to move between Meals, Workouts, and Weekly menu</p>
+    <p class="swipe-hint">Swipe left or right to switch tabs</p>
 
     <a class="back-link" href="{% url 'attendance:dashboard' %}?date={{ return_date }}">← Back to attendance</a>
     {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p
@@ -588,7 +588,6 @@
       }
     })();
   </script>
-  <script src="{% static 'attendance/section_swipe.js' %}?v=1" defer></script>
 </body>
 
 </html>

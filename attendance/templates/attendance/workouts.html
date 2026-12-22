@@ -29,7 +29,7 @@
         {% endif %}
       </div>
     </header>
-    <p class="swipe-hint">Swipe left or right to move between Meals, Workouts, and Weekly menu</p>
+    <p class="swipe-hint">Swipe left or right to switch tabs</p>
 
     {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
 
@@ -99,6 +99,5 @@
   </main>
   <script src="{% static 'attendance/google_calendar.js' %}?v=3" defer></script>
   <script src="{% static 'attendance/builder.js' %}?v=3" defer></script>
-  <script src="{% static 'attendance/section_swipe.js' %}?v=1" defer></script>
 </body>
 </html>

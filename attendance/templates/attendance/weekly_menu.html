@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}?v=2">
 </head>
 <body>
-  <main class="shell menu-shell" data-swipe-section="menu" data-swipe-week="{{ week_start|date:'Y-m-d' }}">
+  <main class="shell menu-shell">
     <header class="topbar">
       <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
         <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
@@ -38,7 +38,6 @@
         {% endif %}
       </div>
     </header>
-    <p class="swipe-hint">Swipe left or right to move between Meals, Workouts, and Weekly menu</p>
     <a class="back-link" href="{% url 'attendance:dashboard' %}?date={{ week_start|date:'Y-m-d' }}">← Back to attendance</a>
     {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
 
@@ -101,6 +100,5 @@
     </form>
     <footer><span>This menu repeats for the selected week only.</span><span>Always review photo analysis before saving.</span></footer>
   </main>
-  <script src="{% static 'attendance/section_swipe.js' %}?v=1" defer></script>
 </body>
 </html>

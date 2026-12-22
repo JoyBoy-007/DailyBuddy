@@ -1,3 +1,4 @@
+{% load static %}
 <nav class="site-nav" aria-label="Main navigation">
   <a {% if section == 'meals' %}class="is-active" aria-current="page"{% endif %} href="{% url 'attendance:dashboard' %}">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v5a4 4 0 0 0 8 0V3M8 3v18M20 21V3q-5 3-5 11h5"/></svg>Meals
@@ -14,3 +15,4 @@
   </a>
   {% endif %}
 </nav>
+<script src="{% static 'attendance/section_swipe.js' %}?v=2" defer></script>
