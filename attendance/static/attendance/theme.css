@@ -130,7 +130,7 @@
   .workout-footer, .activity-form, .session-heading, .add-set-form, .site-nav
 ) { border-color: var(--line); }
 :root[data-theme="night"] :is(
-  .brand-mark, .auth-btn, .save-food, .photo-analyze-btn, .photo-add-all-btn,
+  .auth-btn, .save-food, .photo-analyze-btn, .photo-add-all-btn,
   .auth-submit-btn, .primary-submit, .date-button
 ) { background: var(--green); color: var(--on-accent); }
 :root[data-theme="night"] :is(

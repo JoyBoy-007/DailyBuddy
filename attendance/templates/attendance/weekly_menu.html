@@ -12,7 +12,7 @@
   <main class="shell menu-shell">
     <header class="topbar">
       <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
-        <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
+        {% include "attendance/brand.html" %}
       </a>
       {% include "attendance/navigation.html" with section="menu" %}
       <div class="user-nav">

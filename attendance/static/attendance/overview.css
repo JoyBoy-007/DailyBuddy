@@ -3,7 +3,6 @@
 .topbar .site-nav a { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
 .site-nav svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .shell .brand { font-size: 19px; }
-.shell .brand-mark { border-radius: 12px 12px 12px 4px; }
 .overview .overview-intro { padding: 30px 0 20px; }
 .overview-title, .meal-heading, .macro-breakdown dl div {
   display: flex;

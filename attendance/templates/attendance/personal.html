@@ -18,7 +18,7 @@
 <body>
 <main class="shell personal"{% if section == "progress" %} data-swipe-section="progress" data-swipe-date="{{ selected_date|date:'Y-m-d' }}"{% endif %}>
   <header class="topbar">
-    <a class="brand" href="{% url 'attendance:dashboard' %}"><span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span></a>
+    <a class="brand" href="{% url 'attendance:dashboard' %}">{% include "attendance/brand.html" %}</a>
     {% include "attendance/navigation.html" %}
     <div class="user-nav">
       {% include "attendance/theme_switch.html" %}

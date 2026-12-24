@@ -70,12 +70,6 @@
   font-size: 19px;
 }
 
-.auth-hero .brand-mark {
-  background: rgba(162, 239, 198, 0.2);
-  border: 1px solid rgba(162, 239, 198, 0.35);
-  color: #a2efc6;
-  border-radius: 12px 12px 12px 4px;
-}
 
 .auth-hero .brand-light {
   color: rgba(220, 247, 233, 0.78);

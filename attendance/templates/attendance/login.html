@@ -23,7 +23,7 @@
 
         <div class="auth-hero-top">
           <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
-            <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
+            {% include "attendance/brand.html" %}
           </a>
         </div>
 
@@ -69,7 +69,7 @@
       <section class="auth-panel" aria-labelledby="login-title">
         <div class="auth-panel-top">
           <a class="brand auth-panel-brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
-            <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
+            {% include "attendance/brand.html" %}
           </a>
           <a class="auth-back-link" href="{% url 'attendance:dashboard' %}">
             <span aria-hidden="true">←</span> Back to dashboard

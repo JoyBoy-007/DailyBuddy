@@ -18,7 +18,7 @@
   <main class="auth-shell">
     <header class="topbar" style="margin-bottom: 24px; justify-content: center;">
       <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
-        <span class="brand-mark">D</span><span>Daily<span class="brand-light">Buddy</span></span>
+        {% include "attendance/brand.html" %}
       </a>
       {% include "attendance/theme_switch.html" %}
     </header>
