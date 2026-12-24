@@ -9,8 +9,10 @@
   <link rel="stylesheet" href="{% static 'attendance/weekly_menu.css' %}">
   <link rel="stylesheet" href="{% static 'attendance/google_calendar.css' %}">
   <link rel="stylesheet" href="{% static 'attendance/meals.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'attendance/font.css' %}">
+  <link rel="stylesheet" href="{% static 'attendance/diary.css' %}">
 </head>
-<body>
+<body class="diary">
   <main class="shell overview" data-swipe-section="meals" data-swipe-date="{{ selected_date|date:'Y-m-d' }}">
     <header class="topbar">
       <a class="brand" href="{% url 'attendance:dashboard' %}" aria-label="DailyBuddy home">
@@ -40,28 +42,13 @@
         {% endif %}
       </div>
     </header>
-    <p class="swipe-hint">Swipe left or right to switch tabs</p>
-
-    {% if is_guest %}
-      <aside class="guest-banner" role="status">
-        <div class="guest-banner-content">
-          <span class="guest-banner-icon" aria-hidden="true">💡</span>
-          <div>
-            <strong>Guest Mode active:</strong> You can mark meals, calculate macros, and scan food photos right away without logging in.
-            <span class="guest-banner-sub">Want to keep your data permanently? <a href="{% url 'attendance:signup' %}">Save Data & Create Account</a> or <a href="{% url 'attendance:login' %}">Log in</a> anytime.</span>
-          </div>
-        </div>
-      </aside>
-    {% endif %}
-
     <section class="intro overview-intro">
       <div class="overview-title">
         <div>
-          <p class="eyebrow">{{ selected_date|date:"l, F j" }}</p>
-          <h1>Meals &amp; nutrition</h1>
+          <h1 class="ts-title">Meals &amp; nutrition</h1>
         </div>
         <a class="menu-link" href="{% url 'attendance:weekly_menu' %}?week={{ menu_week_start|date:'Y-m-d' }}">
-          Weekly menu &amp; groups
+          Weekly menu
         </a>
       </div>
       {% include "attendance/calendar_nav.html" %}
@@ -71,43 +58,22 @@
 
     <div class="day-layout">
       <section class="meal-section">
-        <nav class="meal-strip" aria-label="Jump to a meal">
-          <svg class="place-setting" viewBox="0 0 240 154" aria-hidden="true" fill="none"
-               stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <g transform="rotate(24 120 77)">
-              <circle cx="120" cy="77" r="68"/>
-              <circle cx="120" cy="77" r="61"/>
-              <circle cx="120" cy="77" r="47"/>
-              <path d="M80 77a40 40 0 0 1 40-40"/>
-              <path d="M103 99q13-23 37-38m-19 16q-26 1-17-25 17 5 17 25Zm-10 11q20-19 37-4-18 17-37 4Z"/>
-              <path d="M21 15v31q0 8 9 12l-3 76a5 5 0 0 0 10 0l-3-76q9-4 9-12V15M28 15v29m8-29v29"/>
-              <path d="M209 15c-14 0-21 38-3 44l-2 75a5 5 0 0 0 10 0l-2-75c18-6 11-44-3-44Z"/>
-            </g>
-          </svg>
-          <div class="meal-heading">
-            <h2>Meal progress</h2>
-            <strong>{{ marked_count }} of 4 marked</strong>
-          </div>
-          <div class="meal-stops">
-            {% for meal in meals %}
-              <a href="#meal-{{ meal.key }}" class="stop-{{ meal.status|lower }}">
-                <span>{{ meal.label }}</span>
-                <small>{% if meal.status == 'EATEN' %}✓ Eaten{% elif meal.status == 'SKIPPED' %}− Skipped{% else %}Not marked{% endif %}</small>
-              </a>
-            {% endfor %}
-          </div>
-        </nav>
+        <div class="day-head">
+          <h2>{{ selected_date|date:"l, j F" }}</h2>
+          <span>{{ marked_count }} of {{ meals|length }} marked</span>
+          <nav aria-label="Jump to a meal">{% for meal in meals %}<a href="#meal-{{ meal.key }}" title="{{ meal.label }}" aria-label="{{ meal.label }} · {{ meal.status|default:'Not marked'|title }}" class="tick {{ meal.status|default:'pending' }}"></a>{% endfor %}</nav>
+        </div>
         <div class="meal-list">
           {% for meal in meals %}
           <article id="meal-{{ meal.key }}" tabindex="-1" class="meal-card {% if meal.status == 'EATEN' %}is-eaten{% elif meal.status == 'SKIPPED' %}is-skipped{% endif %}">
             <div class="meal-icon icon-{{ meal.key|lower }}">{% include "attendance/meal_icon.html" %}</div>
             <div class="meal-info">
               <h3>{{ meal.label }}</h3>
-              <p>{% if meal.status == 'EATEN' %}Marked as eaten{% elif meal.status == 'SKIPPED' %}Marked as skipped{% else %}Not marked yet{% endif %}</p>
+              <p>{% if meal.food_count %}{{ meal.food_totals.calories|floatformat:0 }} kcal &middot; {{ meal.food_totals.protein_g|floatformat:1 }} g protein{% elif meal.status == 'SKIPPED' %}Skipped{% elif meal.status %}No food logged{% else %}Not marked yet{% endif %}</p>
               {% if meal.planned_dishes %}<p class="planned-dishes"><span>On the menu:</span> {{ meal.planned_dishes }}</p>{% endif %}
               {% if meal.status %}
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
-                  <a class="food-action" style="margin-top:0;" href="{% url 'attendance:meal_foods' meal.attendance_id %}">{% if meal.food_count %}{{ meal.food_count }} food item{% if meal.food_count != 1 %}s{% endif %} · {{ meal.food_totals.calories|floatformat:0 }} kcal · Manage{% else %}+ Add foods{% endif %}</a>
+                  <a class="food-action" style="margin-top:0;" href="{% url 'attendance:meal_foods' meal.attendance_id %}">{% if meal.food_count %}Manage foods{% else %}+ Add foods{% endif %}</a>
                   <a class="food-photo-pill" href="{% url 'attendance:meal_foods' meal.attendance_id %}#photo-upload" title="Snap or upload meal photo to detect macros">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
@@ -131,7 +97,7 @@
       </section>
       {% include "attendance/nutrition_panel.html" %}
     </div>
-    <footer><span>Not marked means no choice has been saved for this meal.</span><span>Daily macros sum foods entered for marked meals.</span></footer>
+    <footer><span>{% if is_guest %}Guest Mode · <a href="{% url 'attendance:signup' %}">Create an account to keep your logs</a>{% else %}Swipe left or right to switch tabs{% endif %}</span><span>Daily totals include all logged foods.</span></footer>
   </main>
   <script>
     (() => {

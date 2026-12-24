@@ -27,6 +27,8 @@ class AttendanceDashboardTests(TestCase):
         self.assertEqual(response.context["unmarked_count"], 4)
         self.assertEqual(len(response.context["week_days"]), 7)
         self.assertContains(response, "Not marked yet", count=4)
+        self.assertContains(response, "0 of 4 marked")
+        self.assertNotContains(response, "Local design preview")
         self.assertContains(response, "Daily macros")
         self.assertContains(response, "gcal-widget")
         self.assertContains(response, "Today")
@@ -94,6 +96,7 @@ class MealFoodTests(TestCase):
         self.assertEqual(dashboard.context["macro_totals"]["calories"], Decimal("180"))
         self.assertEqual(dashboard.context["macro_totals"]["protein_g"], Decimal("10"))
         self.assertContains(dashboard, "Manage")
+        self.assertContains(dashboard, "180 kcal &middot; 10.0 g protein")
 
     def test_skipped_meal_can_record_food_and_count_its_macros(self):
         MealFood.objects.create(
