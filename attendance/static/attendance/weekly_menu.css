@@ -7,6 +7,22 @@
 .meal-photo-card {
   margin-top: 14px;
 }
+.meal-photo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.meal-photo-actions button {
+  justify-content: center;
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .meal-photo-actions .photo-cta-btn { flex: 1 0 118px; padding: 0 8px; }
+  .meal-photo-actions .photo-analyze-btn { width: 100%; }
+  .meal-photo-actions .photo-file-name { flex-basis: 100%; max-width: 100%; }
+}
 .photo-cta-btn {
   display: inline-flex;
   align-items: center;

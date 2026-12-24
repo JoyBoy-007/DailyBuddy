@@ -65,6 +65,15 @@ class MealFoodTests(TestCase):
         )
         self.url = reverse("attendance:meal_foods", args=[self.attendance.pk])
 
+    def test_meal_photo_offers_gallery_and_camera_separately(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'aria-controls="photo-file-input"')
+        self.assertContains(response, 'aria-controls="photo-camera-input"')
+        self.assertContains(response, '<input type="file" id="photo-file-input" '
+                            'accept="image/jpeg,image/png,image/webp" hidden>', html=True)
+        self.assertContains(response, '<input type="file" id="photo-camera-input" '
+                            'accept="image/*" capture="environment" hidden>', html=True)
+
     def food_data(self, **overrides):
         return {
             "name": "Dal",
