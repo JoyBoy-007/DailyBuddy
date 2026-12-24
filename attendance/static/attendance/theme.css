@@ -195,3 +195,27 @@
 :root[data-theme="night"] .gcal-picker-day.selected {
   background: var(--green) !important; color: var(--on-accent) !important;
 }
+
+body { isolation: isolate; min-height: 100vh; }
+/* One transparent contour map shared by both themes. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .18;
+  background: #297e69;
+  -webkit-mask: url("trails.svg") 0 0 / 100% 100% no-repeat;
+  mask: url("trails.svg") 0 0 / 100% 100% no-repeat;
+}
+:root[data-theme=night] body::before { background: #95e1b2; }
+@media (max-width: 1000px) {
+  body::before { width: 195%; left: -43%; }
+}
+@media (max-width: 680px) {
+  body::before { width: 1160px; left: -225px; min-height: 780px; }
+}
+@media print, (forced-colors: active), (prefers-contrast: more) {
+  body::before { display: none; }
+}

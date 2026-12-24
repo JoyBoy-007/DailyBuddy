@@ -1,29 +1,6 @@
-.diary{font-family:Figtree,system-ui,sans-serif;isolation:isolate;min-height:100vh}
+.diary{font-family:Figtree,system-ui,sans-serif}
 :root:not([data-theme=night]) .diary{--muted:#556e65;--line:#dce6e0;--green:#10644d;--ink:#123d32;--bg:#edf6f1;background:var(--bg)}
-
-/* One transparent contour map shared by both themes. */
-.diary::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: .18;
-  background: #297e69;
-  -webkit-mask: url("trails.svg") 0 0 / 100% 100% no-repeat;
-  mask: url("trails.svg") 0 0 / 100% 100% no-repeat;
-}
-:root[data-theme=night] .diary::before { background: #95e1b2; }
 :root[data-theme=day] .diary .overview footer span { color: #344e44; }
-@media (max-width: 1000px) {
-  .diary::before { width: 195%; left: -43%; }
-}
-@media (max-width: 680px) {
-  .diary::before { width: 1160px; left: -225px; min-height: 780px; }
-}
-@media print, (forced-colors: active), (prefers-contrast: more) {
-  .diary::before { display: none; }
-}
 .diary .overview{max-width:1180px}
 .diary .overview :is(h1,h2,h3,button,a,.energy-ring strong,.gcal-day-number,.gcal-month-title){font-family:Figtree,system-ui,sans-serif}
 .diary .topbar .site-nav a{font-size:15px;font-weight:560}
