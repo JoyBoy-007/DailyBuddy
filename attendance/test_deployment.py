@@ -7,6 +7,13 @@ from .models import MealAttendance
 
 
 class DeploymentTests(TestCase):
+    def test_dashboard_is_not_cached(self):
+        for url in ("/", "/?date=2026-11-10"):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("no-store", response["Cache-Control"])
+            self.assertIn("private", response["Cache-Control"])
+
     def test_health(self):
         self.assertEqual(self.client.get("/health/").status_code, 200)
         with patch("mess_tracker.urls.connection.cursor", side_effect=OperationalError("private error")):

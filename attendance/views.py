@@ -198,6 +198,7 @@ def logout_view(request):
     return redirect("attendance:dashboard")
 
 
+@never_cache
 def dashboard(request):
     selected_date = timezone.localdate()
     raw_date = request.GET.get("date")
