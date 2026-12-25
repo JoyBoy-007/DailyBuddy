@@ -380,7 +380,7 @@ def update_attendance(request):
                              + ". These count as zero. Remove and re-add with manual values.")
         if mode == "manual" or missing:
             return redirect("attendance:meal_foods", attendance_id=record.pk)
-        messages.success(request, "Attendance saved.")
+        messages.success(request, "Attendance saved.", extra_tags=f"saved-{meal}")
     else:
         messages.error(request, "Choose Eaten, Skipped, or Not Marked.")
     return redirect(f"/?date={selected_date.isoformat()}")

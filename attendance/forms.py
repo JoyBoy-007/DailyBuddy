@@ -203,6 +203,6 @@ class NutritionGoalForm(forms.Form):
         max_value=10000,
         label="Calories per day",
         widget=forms.NumberInput(attrs={
-            "min": "1", "max": "10000", "step": "50", "placeholder": "e.g. 2200"
+            "min": "1", "max": "10000", "step": "1", "placeholder": "e.g. 2200"
         }),
     )

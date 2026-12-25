@@ -41,6 +41,20 @@ class AttendanceDashboardTests(TestCase):
         self.assertEqual(MealAttendance.objects.filter(user=self.user).count(), 1)
         self.assertEqual(MealAttendance.objects.get(user=self.user).status, "SKIPPED")
 
+    def test_saved_meal_feedback_only_on_successful_redirect(self):
+        data = {"date": "2030-01-01", "meal": "LUNCH", "status": "EATEN"}
+        url = reverse("attendance:update")
+        rejected = self.client.post(url, data, follow=True)
+        self.assertNotContains(rejected, "saved-LUNCH")
+        saved = self.client.post(url, {**data, "source": "attendance"}, follow=True)
+        self.assertContains(saved, "saved-LUNCH", count=1)
+        self.assertNotContains(self.client.get(saved.redirect_chain[-1][0]), "saved-LUNCH")
+
+    def test_calorie_target_accepts_whole_numbers_in_browser(self):
+        response = self.client.get(reverse("attendance:dashboard"))
+        field = response.context["goal_form"].fields["calorie_target"]
+        self.assertEqual(field.widget.attrs["step"], "1")
+
     def test_database_rejects_duplicate_date_and_meal(self):
         MealAttendance.objects.create(
             user=self.user, date=date(2026, 11, 3), meal="BREAKFAST", status="EATEN"

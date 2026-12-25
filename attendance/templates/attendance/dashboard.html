@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="{% static 'attendance/meals.css' %}?v=3">
   <link rel="stylesheet" href="{% static 'attendance/font.css' %}">
   <link rel="stylesheet" href="{% static 'attendance/diary.css' %}">
+  <script defer src="{% static 'attendance/diary_motion.js' %}"></script>
 </head>
 <body class="diary">
   <main class="shell overview" data-swipe-section="meals" data-swipe-date="{{ selected_date|date:'Y-m-d' }}">
@@ -86,8 +87,8 @@
             </div>
             <form class="meal-actions" method="post" action="{% url 'attendance:update' %}">
               {% csrf_token %}<input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}"><input type="hidden" name="meal" value="{{ meal.key }}">
-              <button type="button" class="choice eaten-choice {% if meal.status == 'EATEN' %}selected{% endif %}" aria-haspopup="dialog" aria-controls="confirm-{{ meal.key }}" aria-label="Mark {{ meal.label }} eaten">✓ <span>Eaten</span></button>
-              <button class="choice skipped-choice {% if meal.status == 'SKIPPED' %}selected{% endif %}" name="status" value="SKIPPED" aria-label="Mark {{ meal.label }} skipped">— <span>Skipped</span></button>
+              <button type="button" class="choice eaten-choice {% if meal.status == 'EATEN' %}selected{% endif %}" aria-haspopup="dialog" aria-controls="confirm-{{ meal.key }}" aria-label="Mark {{ meal.label }} eaten"><svg class="choice-symbol" viewBox="0 0 18 18" aria-hidden="true"><path pathLength="1" d="M3 9l4 4 8-9"/></svg><span>Eaten</span></button>
+              <button class="choice skipped-choice {% if meal.status == 'SKIPPED' %}selected{% endif %}" name="status" value="SKIPPED" aria-label="Mark {{ meal.label }} skipped"><svg class="choice-symbol" viewBox="0 0 18 18" aria-hidden="true"><path pathLength="1" d="M3 9h12"/></svg><span>Skipped</span></button>
               {% if meal.status %}<button class="clear-choice" name="status" value="UNMARKED" aria-label="Clear {{ meal.label }} attendance" title="Set to not marked" {% if meal.saved_food_count %}onclick="return confirm('Clearing this meal also deletes its saved food details. Continue?');"{% endif %}>Clear</button>{% endif %}
             </form>
             {% include "attendance/confirm_meal.html" %}

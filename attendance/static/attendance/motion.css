@@ -347,3 +347,56 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+.choice-symbol {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* One short drift, then rest. Overscan keeps the edges covered. */
+  body::before {
+    animation: db-trails 4.8s cubic-bezier(.2,.55,.35,1) both;
+  }
+  .meal-card.just-saved .selected .choice-symbol path {
+    stroke-dasharray: 1;
+    animation: db-mark 420ms 160ms var(--ease-gentle) backwards;
+  }
+  .meal-card.just-saved .choice.selected {
+    animation: db-confirm 540ms 120ms var(--ease-smooth);
+  }
+  .meal-card.is-eaten.just-saved .dish-art {
+    animation: db-dish 620ms 100ms var(--ease-gentle);
+  }
+  .meal-card.is-skipped.just-saved .dish-art {
+    animation: db-skip 500ms 100ms var(--ease-smooth);
+  }
+}
+
+@keyframes db-trails {
+  from { transform: translate(-1.5%, 1.6%) scale(1.05); }
+  to { transform: none; }
+}
+@keyframes db-mark {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes db-confirm {
+  0% { scale: .94; }
+  45% { scale: 1.04; }
+  100% { scale: 1; }
+}
+@keyframes db-dish {
+  35% { transform: translateY(-5px) rotate(-7deg); }
+  70% { transform: translateY(1px) rotate(3deg); }
+}
+@keyframes db-skip {
+  35% { transform: translateX(4px); }
+  70% { transform: translateX(-1px); }
+}
