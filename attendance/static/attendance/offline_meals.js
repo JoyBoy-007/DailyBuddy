@@ -51,20 +51,28 @@
     const conflicts = pending.filter(item => item.conflict);
     bar.hidden = !shell && navigator.onLine && !count && !message && !changed;
     const state = message || (syncing ? "Syncing…" : !navigator.onLine ? "Offline" :
-      conflicts.length ? "Review changes" : count ? "Waiting to sync" : "All meals synced");
+      conflicts.length ? "Review changes" : count ? "Waiting to sync" : "All changes synced");
     bar.replaceChildren(state + (count ? " · " + count + " pending" : ""));
-    if (changed && navigator.onLine && (dashboard || shell)) {
+    if (changed && navigator.onLine) {
       const link = document.createElement("a");
       link.href = shell ? "/?date=" + date() : location.href;
-      link.textContent = "Refresh meals";
+      link.textContent = shell ? "Open dashboard" : "Refresh";
       bar.append(" · ", link);
+    }
+    if (!shell && !navigator.onLine) {
+      const log = document.createElement("a");
+      const day = date() || new URL(location.href).searchParams.get("date") || "";
+      log.href = "/?offline=log&date=" + encodeURIComponent(day);
+      log.textContent = "Log food or workout";
+      bar.append(log);
     }
     if (count && !syncing && navigator.onLine) bar.append(button("Retry", sync));
     for (const item of pending) {
       const line = document.createElement("div");
       const conflict = item.conflict;
-      line.textContent = item.date + " · " + label(item.meal) + " · " + label(item.status);
-      if (conflict) {
+      line.textContent = item.date + " · " + (item.summary || (label(item.meal) + " · " + label(item.status)));
+      if (item.fields && conflict) line.append(" · " + conflict.error);
+      else if (conflict) {
         line.append(conflict.invalid ? " · Invalid date or meal" :
           " · Online: " + label(conflict.status));
         if (conflict.imports) line.append(" · Change this online to review menu foods.");
@@ -105,8 +113,10 @@
   async function refresh() {
     const next = await MealQueue.list(owner);
     for (const item of pending) {
-      if (next.some(other => other.date === item.date && other.meal === item.meal) || item.conflict) continue;
+      if (item.conflict || next.some(other => item.fields ? other.id === item.id :
+        other.date === item.date && other.meal === item.meal)) continue;
       changed = true;
+      if (item.fields) continue;
       const row = dashboard && document.getElementById("meal-" + item.meal);
       if (row && item.date === date()) {
         row.dataset.saved = item.status;
@@ -138,7 +148,7 @@
       failures = 0;
       if (result === "login") message = "Sign back in to this account to sync.";
       await refresh();
-      if (!pending.length) message = "All meals synced";
+      if (!pending.length) message = "All changes synced";
       else if (!result && pending.some(item => !item.conflict)) retry = setTimeout(sync, 500);
     } catch {
       if (!pending.length) { storageError(); syncing = false; return; }
@@ -161,10 +171,17 @@
     } catch { storageError(); }
   }
 
+  OfflineLog.init({ shell, owner, active, dateInput, onSave: async () => {
+    message = "";
+    await refresh();
+    if (navigator.onLine) sync();
+    else background();
+  } });
+
   if (shell) {
     shell.hidden = false;
     document.querySelector("#offline-info").textContent =
-      "Mark attendance for the last account signed in on this device. Changes sync when you reconnect.";
+      "Logging for the last account signed in on this device. Changes sync when you reconnect.";
     const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date());
     dateInput.value = new URL(location.href).searchParams.get("date") || today;
     if (!dateInput.value) dateInput.value = today;
@@ -248,7 +265,7 @@
         return;
       }
       if (status === "EATEN" && event.submitter?.value !== "attendance" &&
-          !confirm("Food logging needs a connection. Mark eaten only and keep existing foods?")) return;
+          !confirm("Menu import requires a connection. Mark eaten only and keep existing foods?")) return;
       save(date(), meal, status, row.dataset.base);
     });
   }

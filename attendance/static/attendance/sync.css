@@ -14,3 +14,23 @@
 #offline-slots div { display:grid; align-items:center; grid-template-columns:1fr auto auto; gap:8px; border-top:1px solid #386058; padding:13px 0; }
 #offline-slots .selected,.offline-page main > button { background:#afffda; color:#103b32; }
 #offline-slots .skipped-choice.selected { background:#ffdfaa; }
+.offline-page nav { display:flex; gap:6px; padding:5px; border-radius:16px; background:#051e19; margin:20px 0; }
+.offline-page nav button,.offline-page form button,.offline-page select { font:600 14px system-ui; background:transparent; color:inherit; border:1px solid #66988b; padding:12px; border-radius:11px; cursor:pointer; color-scheme:dark; }
+.offline-page nav button { flex:1; border:none; }
+.offline-page nav [aria-pressed=true],.offline-page form button[type=submit] { background:#afffda; color:#103b32; }
+.offline-page form { padding:18px; background:#153d34; border:1px solid #37695d; border-radius:18px; }
+.offline-page form label { display:block; min-width:0; margin-bottom:12px; font-size:13px; font-weight:600; }
+.offline-page form [hidden] { display:none; }
+.offline-page form :is(input,select) { display:block; width:100%; box-sizing:border-box; margin:5px 0 0; font-size:16px; font-weight:400; background:#0e3029; }
+.offline-page form input { cursor:text; }
+.offline-page form input::placeholder { color:#9cbeb4; }
+.offline-page fieldset { border:0; padding:0; margin:0 0 16px; min-width:0; }
+.offline-page .log-grid,.offline-page .log-set { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.offline-page .log-set { grid-template-columns:1fr 1fr auto; align-items:center; }
+.offline-page .log-set button { padding:9px; margin-top:10px; }
+.offline-page form button[type=submit] { width:100%; }
+.local-result { grid-column:1/-1; font:600 14px system-ui; }
+.offline-page .meal-sync { max-height:185px; overflow:auto; }
+@media (prefers-reduced-motion:no-preference) {
+  @view-transition { navigation:auto; }
+}

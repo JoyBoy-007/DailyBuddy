@@ -1,19 +1,19 @@
 // Shared by the page and service worker. Each slot has one latest intention.
 // A reply to an older request must never remove a newer local edit.
 self.MealQueue = (() => {
-  let database;
-  function open() {
-    if (!database) database = new Promise((resolve, reject) => {
-      const request = indexedDB.open("dailybuddy-meals", 1);
+  const databases = {};
+  function open(name) {
+    if (!databases[name]) databases[name] = new Promise((resolve, reject) => {
+      const request = indexedDB.open(name, 1);
       request.onupgradeneeded = () => request.result.createObjectStore("pending", { keyPath: "key" });
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    return database;
+    return databases[name];
   }
 
-  async function transaction(mode, work) {
-    const db = await open();
+  async function transaction(mode, work, entries = false) {
+    const db = await open(entries ? "dailybuddy-entries" : "dailybuddy-meals");
     return new Promise((resolve, reject) => {
       const tx = db.transaction("pending", mode);
       const request = work(tx.objectStore("pending"));
@@ -22,7 +22,18 @@ self.MealQueue = (() => {
     });
   }
 
-  const all = () => transaction("readonly", store => store.getAll());
+  const all = async () => {
+    const read = entries => transaction("readonly", store => store.getAll(), entries);
+    const [attendance, logs] = await Promise.all([read(false), read(true)]);
+    return attendance.concat(logs.sort((a, b) => a.created - b.created));
+  };
+  function append(owner, fields, summary) {
+    const id = crypto.randomUUID();
+    return transaction("readwrite", store => store.add({
+      owner, fields, summary, id, date: new URLSearchParams(fields).get("date"),
+      key: [owner, id], created: Date.now(),
+    }), true);
+  }
   const list = async owner => (await all()).filter(item => item.owner === owner);
   const put = item => transaction("readwrite", store => store.put({
     ...item, key: [item.owner, item.date, item.meal], id: crypto.randomUUID(),
@@ -37,7 +48,7 @@ self.MealQueue = (() => {
         else store.delete(item.key);
       };
       return read;
-    });
+    }, !!item.fields);
   }
 
   async function send(owner) {
@@ -52,11 +63,22 @@ self.MealQueue = (() => {
     for (const item of entries) {
       if (item.owner !== auth.owner) continue;
       const { date, meal, status, base } = item;
-      const response = await fetch(url, {
+      const body = item.fields ? new URLSearchParams(item.fields) :
+        new URLSearchParams({ date, meal, status, base });
+      body.set("owner", item.owner);
+      if (item.fields) body.set("entry_id", item.id);
+      const response = await fetch(item.fields ? "/offline/entries/" : url, {
         method: "POST", redirect: "error", signal: AbortSignal.timeout?.(30000), headers: { "X-CSRFToken": auth.csrf },
-        body: new URLSearchParams({ owner: item.owner, date, meal, status, base }),
+        body,
       });
       if (response.status === 401 || response.status === 403) return "login";
+      if (item.fields) {
+        const result = await response.json();
+        if (response.ok && result.saved === item.id) await settle(item);
+        else if ([400, 409].includes(response.status) && result.error) await settle(item, result);
+        else throw new Error("Entry sync unavailable");
+        continue;
+      }
       if (response.status === 400) await settle(item, { invalid: true });
       else if (response.status === 409) await settle(item, await response.json());
       else if (response.ok && (await response.json()).status === status) await settle(item);
@@ -68,5 +90,5 @@ self.MealQueue = (() => {
     return navigator.locks ? navigator.locks.request("dailybuddy-sync", () => send(owner)) : send(owner);
   }
 
-  return { list, put, settle, flush };
+  return { list, put, append, settle, flush };
 })();

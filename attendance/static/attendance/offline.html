@@ -4,20 +4,75 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#103b32">
-  <title>Offline meals · DailyBuddy</title>
+  <title>Offline log · DailyBuddy</title>
   <link rel="stylesheet" href="__STYLES__">
   <script defer src="__QUEUE__"></script>
+  <script defer src="__LOG__"></script>
   <script defer src="__MEALS__"></script>
 </head>
 <body class="offline-page">
   <main>
     <header><img src="__DAILYBUDDY_ICON__" width="42" height="42" alt=""> DailyBuddy</header>
-    <h1>Offline meals</h1>
+    <h1>Offline log</h1>
     <p id="offline-info">Sign in online once on this device to log meals offline.</p>
     <section id="offline-log" hidden>
-      <label>Meal date <input type="date" required></label>
+      <label>Date <input type="date" required></label>
+      <nav aria-label="Log type">
+        <button type="button" data-panel="offline-slots" aria-pressed="true">Meals</button>
+        <button type="button" data-panel="offline-food" aria-pressed="false">Food</button>
+        <button type="button" data-panel="offline-workout" aria-pressed="false">Workout</button>
+      </nav>
       <div id="offline-slots"></div>
-      <p>Only pending changes appear here. Food details and workouts need a connection.</p>
+      <form id="offline-food" hidden>
+        <input type="hidden" name="action" value="food">
+        <label>Meal<select name="meal">
+          <option value="BREAKFAST">Breakfast</option><option value="LUNCH">Lunch</option>
+          <option value="SNACKS">Snacks</option><option value="DINNER">Dinner</option>
+        </select></label>
+        <label>Food<input name="name" placeholder="e.g. Dal" list="known-foods" maxlength="100" required></label>
+        <datalist id="known-foods"></datalist>
+        <label>Portion<input name="serving" placeholder="1 serving" maxlength="60"></label>
+        <button type="button" id="estimate">Estimate macros</button>
+        <p role="status" id="estimate-result">Use the saved food list or enter your own values.</p>
+        <div class="log-grid">
+          <label>Calories (kcal)<input name="calories" type="number" min="0" max="999999.99" step=".01"></label>
+          <label>Protein (g)<input name="protein_g" type="number" min="0" max="999999.99" step=".01"></label>
+          <label>Carbs (g)<input name="carbs_g" type="number" min="0" max="999999.99" step=".01"></label>
+          <label>Fat (g)<input name="fat_g" type="number" min="0" max="999999.99" step=".01"></label>
+        </div>
+        <p>Adding food marks an unmarked meal as eaten. Existing attendance stays unchanged.</p>
+        <button type="submit">Save food</button>
+      </form>
+      <form id="offline-workout" hidden>
+        <input type="hidden" name="action" value="create_session">
+        <label>Workout<select name="kind">
+          <option value="STRENGTH">Strength</option><option value="RUNNING">Run</option><option value="WALKING">Walk</option>
+        </select></label>
+        <fieldset id="lifting">
+          <label>Exercise<input name="name" maxlength="100" placeholder="e.g. Bench press" required></label>
+          <div id="sets">
+            <div class="log-set">
+              <label>Weight (kg)<input name="weight_kg" type="number" step=".01" min="0" max="99999.99" required></label>
+              <label>Reps<input name="reps" type="number" min="1" max="999" required></label>
+              <button type="button" aria-label="Remove set">×</button>
+            </div>
+          </div>
+          <button type="button" id="add-set">+ Add set</button>
+        </fieldset>
+        <fieldset id="cardio" disabled hidden>
+          <label>Track by<select name="tracking"><option value="distance">Distance</option><option value="laps">Laps</option></select></label>
+          <label hidden>Laps<input name="lap_count" type="number" min="1" max="100" value="1" required disabled></label>
+          <p id="lap-help">Enter the total distance and time.</p>
+          <label>Distance (km)<input name="distance_km" type="number" min="0" max="99999" step=".01" required></label>
+          <div class="log-grid">
+            <label>Minutes<input name="duration_minutes" type="number" min="0" max="1440" placeholder="0"></label>
+            <label>Seconds<input name="duration_seconds" type="number" min="0" max="59" placeholder="0"></label>
+          </div>
+        </fieldset>
+        <label>Notes (optional)<input name="notes" maxlength="600"></label>
+        <button type="submit">Save workout</button>
+      </form>
+      <p>Only pending changes appear here. Open the dashboard after syncing to see your full history.</p>
     </section>
     <button type="button" onclick="location.reload()">Try again</button>
     <a href="/">Open dashboard</a>

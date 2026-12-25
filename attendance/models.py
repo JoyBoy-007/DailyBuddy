@@ -349,3 +349,14 @@ class Profile(models.Model):
     display_name = models.CharField(max_length=40, blank=True)
     avatar = models.BinaryField(blank=True, default=bytes)
     period = models.CharField(max_length=5, choices=[("week", "Weekly"), ("month", "Monthly")], default="week")
+
+class OfflineReceipt(models.Model):
+    """Keep a retry from recreating even a subsequently deleted log."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    entry_id = models.UUIDField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "entry_id"], name="unique_offline_entry"),
+        ]

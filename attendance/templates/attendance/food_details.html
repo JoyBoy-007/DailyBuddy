@@ -166,7 +166,7 @@
         </div>
         <p class="form-intro">Enter the food and portion. Macros calculate automatically when you add the food, powered
           by Gemini AI.</p>
-        <form class="food-form" id="food-entry" method="post" data-lookup-url="/nutrition/lookup/">
+        <form class="food-form" id="food-entry" data-meal="{{ attendance.meal }}" data-date="{{ return_date }}" data-attendance="{{ attendance.pk }}" method="post" data-lookup-url="/nutrition/lookup/">
           {% csrf_token %}
           {% for field in form %}
           <div class="food-field {% if field.name == 'name' or field.name == 'serving' %}wide{% endif %}">
@@ -259,6 +259,7 @@
       }
 
       async function calculate(showLoading = true) {
+        if (!navigator.onLine && window.OfflineLog) return OfflineLog.estimate(form);
         const foodName = food.value.trim();
         if (!foodName) return false;
         if (isCalculating) return false;
@@ -303,7 +304,7 @@
 
       // Handle Form Submit: automatically calculate macros when clicking "Add food" if not done yet
       form.addEventListener("submit", async (e) => {
-        if (!food.value.trim()) return;
+        if (e.defaultPrevented || !food.value.trim()) return;
         if (userEditedMacros || hasCalculatedMacros()) {
           return; // Already calculated or user provided custom macros
         }

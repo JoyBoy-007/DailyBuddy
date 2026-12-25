@@ -5,8 +5,10 @@ const offline = "{% static 'attendance/offline.html' %}";
 const queue = "{% static 'attendance/meal_queue.js' %}";
 const meals = "{% static 'attendance/offline_meals.js' %}";
 const styles = "{% static 'attendance/sync.css' %}";
+const log = "{% static 'attendance/offline_log.js' %}";
+const catalog = "/offline/foods/";
 importScripts(queue);
-const assets = [offline, icon, queue, meals, styles];
+const assets = [offline, icon, queue, meals, styles, log];
 const prefix = "dailybuddy-offline-";
 const version = prefix + assets.join(":");
 
@@ -14,6 +16,7 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(version);
     await cache.addAll(assets);
+    try { await cache.add(catalog); } catch { /* Manual macros still work. */ }
     await self.skipWaiting();
   })());
 });
@@ -31,7 +34,9 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (assets.includes(url.pathname) && url.pathname !== offline) {
+  if (url.pathname === catalog) {
+    event.respondWith(caches.match(catalog, { cacheName: version }).then(hit => hit || fetch(request)));
+  } else if (assets.includes(url.pathname) && url.pathname !== offline) {
     event.respondWith(caches.match(url.pathname, { cacheName: version }).then(hit => hit || fetch(request)));
   } else if (request.mode === "navigate" && !url.pathname.startsWith("/admin/")) {
     // Never cache authenticated responses or replay submissions. A new release
@@ -40,7 +45,7 @@ self.addEventListener("fetch", event => {
       const page = await caches.match(offline, { cacheName: version });
       if (!page) return Response.error();
       const html = (await page.text()).replace("__DAILYBUDDY_ICON__", icon)
-        .replace("__QUEUE__", queue).replace("__MEALS__", meals).replace("__STYLES__", styles);
+        .replace("__QUEUE__", queue).replace("__MEALS__", meals).replace("__STYLES__", styles).replace("__LOG__", log);
       return new Response(html, { headers: {
         "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
       } });
