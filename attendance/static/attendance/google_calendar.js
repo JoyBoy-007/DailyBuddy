@@ -9,7 +9,7 @@
   const nextBtn = document.getElementById("gcal-picker-next");
   if (!widget || !dropdown) return;
 
-  const selectedDate = widget.dataset.selectedDate;
+  let selectedDate = widget.dataset.selectedDate;
   const dayLink = iso => `?date=${iso}${widget.dataset.query || ""}`;
   const todayDate = widget.dataset.today;
   const [selectedYear, selectedMonth] = selectedDate.split("-").map(Number);
@@ -17,46 +17,59 @@
   let viewMonth = selectedMonth - 1;
 
   // Keep week navigation working even if the server has stale view context.
-  const selectedUtc = new Date(`${selectedDate}T00:00:00Z`);
-  document.querySelectorAll(".gcal-week-nav").forEach((link, index) => {
-    const weekDate = new Date(selectedUtc);
-    weekDate.setUTCDate(weekDate.getUTCDate() + (index === 0 ? -7 : 7));
-    link.href = dayLink(weekDate.toISOString().slice(0, 10));
-  });
+  function renderWeek() {
+    const selectedUtc = new Date(`${selectedDate}T00:00:00Z`);
+    document.querySelectorAll(".gcal-week-nav").forEach((link, index) => {
+      const weekDate = new Date(selectedUtc);
+      weekDate.setUTCDate(weekDate.getUTCDate() + (index === 0 ? -7 : 7));
+      link.href = dayLink(weekDate.toISOString().slice(0, 10));
+    });
 
-  // Render the weekday strip from the selected day if workout data did not
-  // provide it (for example, when the development server has stale context).
-  const weekStrip = widget.querySelector(".gcal-week-strip");
-  if (weekStrip && !weekStrip.querySelector(".gcal-day-cell")) {
-    const mondayOffset = (selectedUtc.getUTCDay() + 6) % 7;
-    const todayUtc = new Date(`${todayDate}T00:00:00Z`);
-    const weekdayNames = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-    for (let index = 0; index < 7; index++) {
-      const day = new Date(selectedUtc);
-      day.setUTCDate(day.getUTCDate() - mondayOffset + index);
-      const isoDate = day.toISOString().slice(0, 10);
-      const cell = document.createElement("a");
-      cell.className = "gcal-day-cell";
-      if (isoDate === selectedDate) cell.classList.add("is-selected");
-      if (isoDate === todayUtc.toISOString().slice(0, 10)) cell.classList.add("is-today");
-      cell.href = dayLink(isoDate);
-      cell.setAttribute("role", "tab");
-      cell.setAttribute("aria-selected", isoDate === selectedDate ? "true" : "false");
-      cell.title = day.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+    // Render the weekday strip from the selected day if workout data did not
+    // provide it (for example, when the development server has stale context).
+    const weekStrip = widget.querySelector(".gcal-week-strip");
+    if (weekStrip && !weekStrip.querySelector(".gcal-day-cell")) {
+      const mondayOffset = (selectedUtc.getUTCDay() + 6) % 7;
+      const todayUtc = new Date(`${todayDate}T00:00:00Z`);
+      const weekdayNames = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+      for (let index = 0; index < 7; index++) {
+        const day = new Date(selectedUtc);
+        day.setUTCDate(day.getUTCDate() - mondayOffset + index);
+        const isoDate = day.toISOString().slice(0, 10);
+        const cell = document.createElement("a");
+        cell.className = "gcal-day-cell";
+        if (isoDate === selectedDate) cell.classList.add("is-selected");
+        if (isoDate === todayUtc.toISOString().slice(0, 10)) cell.classList.add("is-today");
+        cell.href = dayLink(isoDate);
+        cell.setAttribute("role", "tab");
+        cell.setAttribute("aria-selected", isoDate === selectedDate ? "true" : "false");
+        cell.title = day.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
-      const name = document.createElement("span");
-      name.className = "gcal-day-name";
-      name.textContent = weekdayNames[index];
-      const number = document.createElement("span");
-      number.className = "gcal-day-number";
-      number.textContent = day.getUTCDate();
-      const dots = document.createElement("span");
-      dots.className = "gcal-meal-dots";
-      dots.setAttribute("aria-label", "No workout sessions");
-      cell.append(name, number, dots);
-      weekStrip.appendChild(cell);
+        const name = document.createElement("span");
+        name.className = "gcal-day-name";
+        name.textContent = weekdayNames[index];
+        const number = document.createElement("span");
+        number.className = "gcal-day-number";
+        number.textContent = day.getUTCDate();
+        const dots = document.createElement("span");
+        dots.className = "gcal-meal-dots";
+        dots.setAttribute("aria-hidden", "true");
+        cell.append(name, number, dots);
+        weekStrip.appendChild(cell);
+      }
     }
+
   }
+  renderWeek();
+  widget.addEventListener("calendar-date", () => {
+    selectedDate = widget.dataset.selectedDate;
+    const [year, month] = selectedDate.split("-").map(Number);
+    viewYear = year;
+    viewMonth = month - 1;
+    widget.querySelector(".gcal-week-strip").replaceChildren();
+    toggleDropdown(false);
+    renderWeek();
+  });
 
   function renderMiniMonth() {
     const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

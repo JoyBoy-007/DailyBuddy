@@ -1,0 +1,24 @@
+    <svg class="track-art" viewBox="0 0 200 140" aria-hidden="true">
+      <g transform="rotate(-38 100 70)" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="20" y="10" width="250" height="150" rx="75"/>
+        <rect x="30" y="20" width="230" height="130" rx="65"/>
+        <rect x="40" y="30" width="210" height="110" rx="55"/>
+        <rect x="50" y="40" width="190" height="90" rx="45"/>
+        <rect x="60" y="50" width="170" height="70" rx="35"/>
+      </g>
+    </svg>
+    <h2 id="builder-title">New workout</h2>
+    <p>{% if offline %}Save your session on this device and sync when you reconnect.{% else %}Log your first activity or start with an empty session.{% endif %}</p>
+    <fieldset class="builder-modes"{% if not offline %} hidden{% endif %}>
+      <legend class="visually-hidden">First activity</legend>
+      <label><input type="radio" name="kind" value="STRENGTH" data-title="Strength training" {% if offline or session_form.kind.value == 'STRENGTH' %}checked{% endif %}>
+        <svg viewBox="0 0 24 24"><path d="M2 12h2m4 0h8m4 0h2"/><rect x="4" y="6" width="4" height="12" rx="1"/><rect x="16" y="6" width="4" height="12" rx="1"/></svg>Strength</label>
+      <label><input type="radio" name="kind" value="RUNNING" data-title="Run" {% if session_form.kind.value == 'RUNNING' %}checked{% endif %}>
+        <svg viewBox="0 0 24 24"><circle cx="15" cy="4" r="2"/><path d="m4 10 4-3 5 1 3 4h5m-8-4-3 6 5 2 2 6M10 14l-3 5H2"/></svg>Run</label>
+      <label><input type="radio" name="kind" value="WALKING" data-title="Walk" {% if session_form.kind.value == 'WALKING' %}checked{% endif %}>
+        <svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m5 14 2-4 5-3 4 5 4 1m-8-6-2 7 5 3 1 5M10 14l-1 4-4 4"/></svg>Walk</label>
+    {% if not offline %}
+      <label><input type="radio" name="kind" value="" data-title="Workout" {% if not session_form.kind.value %}checked{% endif %}>
+        <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Empty</label>
+    {% endif %}
+    </fieldset>

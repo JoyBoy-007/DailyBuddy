@@ -3,8 +3,7 @@
   if (!section) return;
 
   const tabs = Array.from(section.querySelectorAll(".site-nav a[href]"));
-  const active = tabs.findIndex(tab => tab.getAttribute("aria-current") === "page");
-  if (active < 0) return;
+
   let start = null;
 
   section.addEventListener("touchstart", (event) => {
@@ -24,6 +23,8 @@
     start = null;
     if (Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
 
+    const active = tabs.findIndex(tab => tab.getAttribute("aria-current") === "page");
+    if (active < 0) return;
     const destination = tabs[active + (dx < 0 ? 1 : -1)];
     if (!destination) return;
 

@@ -14,7 +14,7 @@
   } catch { return; }
   if (!owner || !window.indexedDB || !window.MealQueue) return;
   const active = () => localStorage.getItem(key) === owner;
-  const dateInput = shell?.querySelector("input");
+  const dateInput = shell?.querySelector("#offline-date");
   const dashboard = document.querySelector('[data-swipe-section="meals"]');
   const date = () => dateInput?.value || dashboard?.dataset.swipeDate;
   const meals = ["BREAKFAST", "LUNCH", "SNACKS", "DINNER"];
@@ -24,7 +24,7 @@
   bar.hidden = true;
   bar.setAttribute("aria-live", "polite");
   const header = document.querySelector(".topbar");
-  if (shell) shell.before(bar);
+  if (shell) shell.after(bar);
   else if (header) header.after(bar);
   else document.body.prepend(bar);
   let pending = [];
@@ -37,13 +37,14 @@
   const historyPanel = document.querySelector("#offline-history");
   const manager = document.createElement("details");
   manager.className = "sync-manager";
+  manager.id = "sync-storage";
   const heading = document.createElement("summary");
   const controls = document.createElement("div");
   manager.append(heading, controls);
   if (progress || shell) {
-    manager.open = !!shell;
+    manager.open = !!shell && location.pathname.startsWith("/progress/");
     bar.after(manager);
-    manager.append(bar);
+    if (!shell) manager.append(bar);
   }
   let snapshot;
   try {
@@ -74,6 +75,7 @@
     }));
     if (historyMessage) controls.append(document.createTextNode(" " + historyMessage));
     if (!historyPanel) return;
+    OfflineUI.totals(pending, snapshot);
     historyPanel.replaceChildren();
     if (!snapshot) {
       historyPanel.textContent = "No saved history. Connect and select Save offline history in Sync & storage.";
@@ -86,9 +88,7 @@
     historyPanel.append(range);
     if (end < 0) {
       historyPanel.append(button("Show latest saved day", () => {
-        dateInput.value = days.at(-1);
-        draw();
-        renderHistory();
+        OfflineUI.selectDate(days.at(-1));
       }));
       return;
     }
@@ -104,12 +104,22 @@
       (value === 1 && ["sessions", "meals"].includes(unit) ? unit.slice(0,-1) : unit);
     selected.textContent = date() + " · " + charts.map(c => format(c.values[end], c.unit)).join(" · ");
     historyPanel.append(selected);
+    const grid = document.createElement("section");
+    grid.className = "trends";
+    historyPanel.append(grid);
     for (const chart of charts) {
       const values = chart.values.slice(start, end + 1);
       const max = Math.max(...values) || 1;
       const card = document.createElement("article");
       const total = values.reduce((a,b) => a+b, 0);
-      card.textContent = chart.title + " · " + format(total, chart.unit);
+      card.className = "trend card";
+      const title = document.createElement("h2");
+      title.textContent = chart.title;
+      const number = document.createElement("strong");
+      number.textContent = Number(total.toFixed(2));
+      const art = document.getElementById("art-" + chart.unit);
+      if (art) card.append(art.content.cloneNode(true));
+      card.append(title, number, " " + format(total, chart.unit).split(" ")[1]);
       const bars = document.createElement("div");
       values.forEach((value, i) => {
         const day = days[start+i];
@@ -122,7 +132,7 @@
         bars.append(bar);
       });
       card.append(bars);
-      historyPanel.append(card);
+      grid.append(card);
     }
   }
 
@@ -161,6 +171,7 @@
 
   function draw() {
     if (!active()) return;
+    if (shell) OfflineUI.totals(pending, snapshot);
     const count = pending.length;
     const conflicts = pending.filter(item => item.conflict);
     const review = conflicts.length;
@@ -263,6 +274,7 @@
         other.date === item.date && other.meal === item.meal)) continue;
       changed = true;
       if (item.fields) continue;
+      if (shell) OfflineUI.confirmed(item);
       const row = dashboard && document.getElementById("meal-" + item.meal);
       if (row && item.date === date()) {
         row.dataset.saved = item.status;
@@ -327,16 +339,10 @@
 
   if (shell) {
     shell.hidden = false;
-    document.querySelector("#offline-info").textContent =
-      "Logging for the last account signed in on this device. Changes sync when you reconnect.";
-    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date());
-    dateInput.value = new URL(location.href).searchParams.get("date") || today;
-    if (!dateInput.value) dateInput.value = today;
+    document.querySelector("#offline-info").hidden = true;
     dateInput.onchange = () => { draw(); renderHistory(); };
     for (const meal of meals) {
-      const row = document.createElement("div");
-      row.id = meal;
-      row.append(label(meal));
+      const row = document.getElementById(meal);
       for (const status of ["EATEN", "SKIPPED"]) {
         const choice = button(label(status), () => {
           if (!dateInput.reportValidity()) return;
@@ -344,11 +350,10 @@
               " eaten without importing menu foods?")) return;
           save(date(), meal, status);
         });
-        choice.className = status.toLowerCase() + "-choice";
+        choice.className = "choice " + status.toLowerCase() + "-choice";
         choice.setAttribute("aria-label", "Mark " + label(meal) + " " + status.toLowerCase());
-        row.append(choice);
+        row.querySelector(".meal-actions").append(choice);
       }
-      shell.querySelector("#offline-slots").append(row);
     }
   }
 

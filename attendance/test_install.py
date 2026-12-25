@@ -1,4 +1,5 @@
 import json
+import re
 
 from django.contrib.staticfiles import finders
 from django.test import SimpleTestCase
@@ -25,3 +26,16 @@ class InstallTests(SimpleTestCase):
         self.assertContains(response, "/static/attendance/offline.html")
         self.assertContains(response, "/static/attendance/together-192.png")
         self.assertNotIn("sessionid", response.cookies)
+
+    def test_offline_interface_uses_only_public_components(self):
+        worker = self.client.get("/sw.js").content.decode()
+        with open(finders.find("attendance/offline.html"), encoding="utf-8") as file:
+            shell = file.read()
+        for name in set(re.findall(r"__([A-Z_]+)__", shell)):
+            self.assertIn(name + ":", worker)
+        for asset in ("trails.svg", "theme.js", "diary.css", "google_calendar.js", "offline_ui.js"):
+            self.assertIn("/static/attendance/" + asset, worker)
+        self.assertNotIn("csrfmiddlewaretoken", worker)
+        self.assertNotIn("/offline/history/", worker)
+        self.assertIn("meal-card", shell)
+        self.assertIn("nutrition-panel", shell)

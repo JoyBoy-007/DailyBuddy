@@ -4,28 +4,108 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#103b32">
-  <title>Offline log · DailyBuddy</title>
+  <title>DailyBuddy · Offline</title>
+  <script src="__THEME__"></script>
+  <link rel="stylesheet" href="__BASE__">
+  <link rel="stylesheet" href="__PALETTE__">
+  <link rel="stylesheet" href="__OVERVIEW__">
+  <link rel="stylesheet" href="__PERSONAL__">
+  <link rel="stylesheet" href="__WORKOUT__">
+  <link rel="stylesheet" href="__CALENDAR__">
+  <link rel="stylesheet" href="__FOOD__">
+  <link rel="stylesheet" href="__FONT__">
+  <link rel="stylesheet" href="__DIARY__">
   <link rel="stylesheet" href="__STYLES__">
   <script defer src="__QUEUE__"></script>
   <script defer src="__LOG__"></script>
+  <script defer src="__SHELL__"></script>
   <script defer src="__MEALS__"></script>
+  <script defer src="__CALENDAR_JS__"></script>
+  <script defer src="__SWIPE__"></script>
 </head>
-<body class="offline-page">
-  <main>
-    <header><img src="__DAILYBUDDY_ICON__" width="42" height="42" alt=""> DailyBuddy</header>
-    <h1>Offline log</h1>
+<body class="diary offline-page">
+  <main class="shell overview" data-swipe-section="offline">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DailyBuddy home">
+        <img src="__BRAND__" width="34" height="34" alt="">
+        <span>Daily<span class="brand-light">Buddy</span></span>
+      </a>
+      __NAV__
+      <div class="user-nav">__SWITCH__<a href="#sync-storage" id="connection">Offline</a></div>
+    </header>
     <p id="offline-info">Sign in online once on this device to log meals offline.</p>
     <section id="offline-log" hidden>
-      <label>Date <input type="date" required></label>
-      <nav aria-label="Log type">
-        <button type="button" data-panel="offline-slots" aria-pressed="true">Meals</button>
-        <button type="button" data-panel="offline-food" aria-pressed="false">Food</button>
-        <button type="button" data-panel="offline-workout" aria-pressed="false">Workout</button>
-        <button type="button" data-panel="offline-history" aria-pressed="false">Progress</button>
-      </nav>
+      <input type="date" id="offline-date" aria-label="Date" required hidden>
+      <section class="intro overview-intro">
+        <div class="overview-title">
+          <h1 class="ts-title">Meals &amp; nutrition</h1>
+          <button type="button" class="menu-link" data-panel="offline-food">Add food</button>
+        </div>
+        __WEEK__
+      </section>
+      <template id="art-meals">__ART_MEALS__</template>
+      <template id="art-kcal">__ART_KCAL__</template>
+      <template id="art-sessions">__ART_SESSIONS__</template>
+      <template id="art-km">__ART_KM__</template>
       <section id="offline-history" hidden></section>
-      <div id="offline-slots"></div>
-      <form id="offline-food" hidden>
+      <div id="offline-slots" class="day-layout">
+        <section class="meal-section">
+          <div class="day-head"><h2></h2><span></span></div>
+          <div class="meal-list">
+          <article class="meal-card" id="BREAKFAST">
+            <div class="meal-icon icon-breakfast">__BREAKFAST__</div>
+            <div class="meal-info">
+              <h3>Breakfast</h3><p></p>
+              <button type="button" class="food-action">Add food</button>
+            </div>
+            <div class="meal-actions"></div>
+          </article>
+          <article class="meal-card" id="LUNCH">
+            <div class="meal-icon icon-lunch">__LUNCH__</div>
+            <div class="meal-info">
+              <h3>Lunch</h3><p></p>
+              <button type="button" class="food-action">Add food</button>
+            </div>
+            <div class="meal-actions"></div>
+          </article>
+          <article class="meal-card" id="SNACKS">
+            <div class="meal-icon icon-snacks">__SNACKS__</div>
+            <div class="meal-info">
+              <h3>Snacks</h3><p></p>
+              <button type="button" class="food-action">Add food</button>
+            </div>
+            <div class="meal-actions"></div>
+          </article>
+          <article class="meal-card" id="DINNER">
+            <div class="meal-icon icon-dinner">__DINNER__</div>
+            <div class="meal-info">
+              <h3>Dinner</h3><p></p>
+              <button type="button" class="food-action">Add food</button>
+            </div>
+            <div class="meal-actions"></div>
+          </article>
+          </div>
+        </section>
+        <section class="nutrition-panel" aria-label="Nutrition totals">
+          <h2>Daily calories</h2>
+          <div class="energy-ring">
+            <svg viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="79"/>
+              <circle cx="90" cy="90" r="79" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 90 90)"/>
+            </svg>
+            <strong>—</strong><span>kcal</span>
+          </div>
+          <p class="target-status"></p>
+          <div class="macro-breakdown">
+            <h2>Pending macros</h2>
+            <dl><div><dt>Protein</dt><dd>—</dd></div><div><dt>Carbs</dt><dd>—</dd></div><div><dt>Fat</dt><dd>—</dd></div></dl>
+            <small>From foods waiting to sync</small>
+          </div>
+        </section>
+      </div>
+      <form id="offline-food" class="offline-card" hidden>
+        <button type="button" id="back-meals">← Meals</button>
+        <h2>Add a food</h2>
         <input type="hidden" name="action" value="food">
         <label>Meal<select name="meal">
           <option value="BREAKFAST">Breakfast</option><option value="LUNCH">Lunch</option>
@@ -45,11 +125,12 @@
         <p>Adding food marks an unmarked meal as eaten. Existing attendance stays unchanged.</p>
         <button type="submit">Save food</button>
       </form>
-      <form id="offline-workout" hidden>
+      <form id="offline-workout" class="builder" hidden>
+        <div class="builder-intro">
+          __WORKOUT_INTRO__
+        </div>
+        <div class="builder-fields">
         <input type="hidden" name="action" value="create_session">
-        <label>Workout<select name="kind">
-          <option value="STRENGTH">Strength</option><option value="RUNNING">Run</option><option value="WALKING">Walk</option>
-        </select></label>
         <fieldset id="lifting">
           <label>Exercise<input name="name" maxlength="100" placeholder="e.g. Bench press" required></label>
           <div id="sets">
@@ -73,11 +154,13 @@
         </fieldset>
         <label>Notes (optional)<input name="notes" maxlength="600"></label>
         <button type="submit">Save workout</button>
+        </div>
       </form>
-      <p>Pending entries sync when you reconnect. Progress shows your last saved totals.</p>
+      <section id="offline-unavailable" class="offline-card" hidden>
+        <h2>Connection required</h2><p>Reconnect to view this page. You can still log meals and workouts or review saved progress.</p>
+      </section>
     </section>
-    <button type="button" onclick="location.reload()">Try again</button>
-    <a href="/">Open dashboard</a>
+    <footer><span>Changes sync when you reconnect.</span><a href="/" id="reconnect">Try again</a></footer>
   </main>
 </body>
 </html>

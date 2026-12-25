@@ -45,16 +45,6 @@ window.OfflineLog = (() => {
     const fields = workout.elements;
     const rows = shell.querySelector("#sets");
     const add = shell.querySelector("#add-set");
-    const tabs = shell.querySelectorAll("[data-panel]");
-    for (const tab of tabs) tab.onclick = () => {
-      for (const other of tabs) {
-        other.setAttribute("aria-pressed", String(other === tab));
-        document.getElementById(other.dataset.panel).hidden = other !== tab;
-      }
-    };
-    if (location.pathname.startsWith("/workouts/")) tabs[2].click();
-      if (location.pathname.startsWith("/progress/")) tabs[3].click();
-    if (location.pathname.endsWith("/foods/")) tabs[1].click();
     shell.querySelector("#estimate").onclick = () => estimate(food);
     foods().then(list => {
       for (const row of list) document.getElementById("known-foods").append(new Option(row.name, row.name));
@@ -75,7 +65,8 @@ window.OfflineLog = (() => {
         button.setAttribute("aria-label", "Remove set " + (i + 1));
       });
     }
-    fields.kind.onchange = fields.tracking.onchange = modes;
+    workout.querySelectorAll('[name="kind"]').forEach(input => input.onchange = modes);
+    fields.tracking.onchange = modes;
     add.onclick = () => {
       const next = rows.lastElementChild.cloneNode(true);
       rows.append(next);
