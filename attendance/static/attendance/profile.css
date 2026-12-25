@@ -63,7 +63,7 @@
 .cover-options input:checked ~ span::before { content:"\2713  "; }
 .cover-options input:focus-visible + svg { outline:3px dashed var(--ink); outline-offset:2px; }
 .cover-options label:hover svg { color:white; }
-.profile-cover .summit { color:#a2ffcd85; }
+.profile-cover .summit { color:#a2ffcd85; max-height:100%; }
 @media(max-width:640px) {
   .cover-options > div { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
   .profile-cover .summit { width:58%; opacity:.8; }

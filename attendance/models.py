@@ -338,7 +338,7 @@ class Friendship(models.Model):
 class Profile(models.Model):
     class Cover(models.TextChoices):
         MOUNTAINS = "mountains", "Mountains"
-        COAST = "coast", "Coast"
+        COAST = "coast", "Beach"
         FOREST = "forest", "Forest"
         CITY = "city", "Skyline"
         TRACK = "track", "Track"

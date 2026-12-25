@@ -20,6 +20,7 @@ class PersonalTests(TestCase):
 
     def test_profile_art_is_per_user_and_survives_older_forms(self):
         self.assertContains(self.client.get("/profile/"), 'href="#art-mountains"', count=2)
+        self.assertContains(self.client.get("/profile/"), "<span>Beach</span>")
         for cover in Profile.Cover.values:
             response = self.client.post("/profile/", {"period": "week", "cover": cover}, follow=True)
             self.assertContains(response, f'id="cover-art" href="#art-{cover}"')
