@@ -8,8 +8,11 @@
   const saved = image.getAttribute("src");
   const undo = document.querySelector("#undo-photo");
   const status = document.querySelector("#photo-status");
-  const hint = status.textContent;
+  const canResize = typeof DataTransfer === "function" && typeof image.decode === "function";
+  const hint = canResize ? "JPG, PNG or WebP · Up to 20 MB · Resized on your device" : status.textContent;
+  const save = photo.form.querySelector(".profile-save");
   let preview;
+  let selection = 0;
 
   function updateName() {
     title.textContent = name.value.trim() || title.dataset.username;
@@ -30,25 +33,79 @@
       remove?.checked ? "Your photo will be removed when you save." : hint;
   }
 
-  photo.onchange = () => {
+  // Prepare the same square crop for preview and submission. A full camera
+  // image can exceed the server's pixel limit even when it fits in 5 MB.
+  async function prepare(file) {
+    const source = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+      source.src = url;
+      await source.decode();
+      const w = source.naturalWidth, h = source.naturalHeight;
+      const side = Math.min(w, h);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = Math.min(side, 512);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(source, (w - side) / 2, (h - side) / 2, side, side,
+        0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.94));
+      if (!blob) throw new Error("Photo conversion failed");
+      return new File([blob], "profile.jpg", { type: blob.type });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function resetPhoto() {
+    selection++;
+    save.disabled = false;
+    photo.value = "";
+    updatePhoto();
+  }
+
+  photo.onchange = async () => {
+    const current = ++selection;
     const file = photo.files[0];
-    if (file && (file.size > 5242880 || !["image/jpeg","image/png","image/webp"].includes(file.type))) {
-      photo.value = "";
-      updatePhoto();
-      status.textContent = "Choose a JPG, PNG or WebP photo up to 5 MB.";
+    if (!file) return resetPhoto();
+    if (remove) remove.checked = false;
+    const limit = canResize ? 20 : 5;
+    if (file.size > limit * 1024 * 1024 || !["image/jpeg","image/png","image/webp"].includes(file.type)) {
+      resetPhoto();
+      status.textContent = "Choose a JPG, PNG or WebP photo up to " + limit + " MB.";
       return;
     }
-    if (remove) remove.checked = false;
-    updatePhoto();
+    if (!canResize) return updatePhoto();
+    save.disabled = true;
+    undo.hidden = false;
+    status.textContent = "Preparing photo…";
+    try {
+      const prepared = await prepare(file);
+      if (current !== selection) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(prepared);
+      photo.files = transfer.files;
+      updatePhoto();
+    } catch {
+      if (current !== selection) return;
+      resetPhoto();
+      status.textContent = "Couldn’t read this photo. Try another JPG, PNG or WebP.";
+    } finally {
+      if (current === selection) save.disabled = false;
+    }
   };
-  if (remove) remove.onchange = () => { photo.value = ""; updatePhoto(); };
+  photo.form.addEventListener("submit", event => {
+    if (save.disabled) event.preventDefault();
+  });
+  if (remove) remove.onchange = resetPhoto;
   undo.onclick = () => {
-    photo.value = "";
     if (remove) remove.checked = false;
-    updatePhoto();
+    resetPhoto();
     photo.focus();
   };
   name.addEventListener("input", updateName);
   updateName();
-  updatePhoto();
+  if (photo.files.length) photo.onchange();
+  else updatePhoto();
 })();
