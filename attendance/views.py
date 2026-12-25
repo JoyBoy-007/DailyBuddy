@@ -268,6 +268,7 @@ def dashboard(request):
             "label": meal.label,
             "status": record.status if record else None,
             "attendance_id": record.pk if record else None,
+            "version": record.updated_at.isoformat() if record else "",
             "food_count": len(food_items) if record else 0,
             "saved_food_count": len(food_items),
             "food_totals": food_totals,

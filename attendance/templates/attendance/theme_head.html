@@ -13,4 +13,8 @@
 <link rel="stylesheet" href="{% static 'attendance/motion.css' %}?v=5">
 <script src="{% static 'attendance/motion.js' %}?v=1" defer></script>
 <link rel="stylesheet" href="{% static 'attendance/personal.css' %}?v=4">
+<meta name="dailybuddy-account" content="{% if user.is_authenticated %}{{ user.pk }}{% endif %}">
+<script defer src="{% static 'attendance/meal_queue.js' %}"></script>
+<script defer src="{% static 'attendance/offline_meals.js' %}"></script>
+<link rel="stylesheet" href="{% static 'attendance/sync.css' %}">
 <script defer src="{% static 'attendance/saving.js' %}"></script>

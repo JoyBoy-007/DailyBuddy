@@ -4,25 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#103b32">
-  <title>Reconnect · DailyBuddy</title>
-  <style>
-    body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
-      font:16px/1.5 system-ui,sans-serif; text-align:center; color:#f6fff9; background:#103b32; }
-    main { max-width:340px; padding:28px; }
-    img { display:block; margin:0 auto 12px; }
-    h1 { font-size:28px; letter-spacing:-1px; line-height:1.2; margin:32px 0 12px; }
-    p { margin:0 0 26px; color:#d0e7de; }
-    button { background:#acffda; color:#103b32; font:inherit; font-weight:700;
-      padding:12px 28px; cursor:pointer; border:0; border-radius:12px; }
-  </style>
+  <title>Offline meals · DailyBuddy</title>
+  <link rel="stylesheet" href="__STYLES__">
+  <script defer src="__QUEUE__"></script>
+  <script defer src="__MEALS__"></script>
 </head>
-<body>
+<body class="offline-page">
   <main>
-    <img src="__DAILYBUDDY_ICON__" width="80" height="80" alt="">
-    <strong>DailyBuddy</strong>
-    <h1>Can’t connect right now</h1>
-    <p>Check your connection and try again to view or log meals and workouts.</p>
+    <header><img src="__DAILYBUDDY_ICON__" width="42" height="42" alt=""> DailyBuddy</header>
+    <h1>Offline meals</h1>
+    <p id="offline-info">Sign in online once on this device to log meals offline.</p>
+    <section id="offline-log" hidden>
+      <label>Meal date <input type="date" required></label>
+      <div id="offline-slots"></div>
+      <p>Only pending changes appear here. Food details and workouts need a connection.</p>
+    </section>
     <button type="button" onclick="location.reload()">Try again</button>
+    <a href="/">Open dashboard</a>
   </main>
 </body>
 </html>

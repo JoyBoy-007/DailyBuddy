@@ -1,0 +1,16 @@
+.meal-sync { max-width:900px; margin:16px auto; padding:12px 16px; border:1px solid var(--line,#39645b); border-radius:14px; background:var(--paper,#173e36); color:var(--ink,#fff); font:600 14px/1.6 system-ui,sans-serif; overflow-wrap:anywhere; }
+.meal-sync div { font-size:13px; font-weight:400; margin-top:6px; }
+.meal-sync button,.meal-sync a { color:inherit; background:none; font:inherit; text-decoration:underline; border:0; cursor:pointer; padding:6px; margin-left:6px; }
+.offline-page { margin:0; min-height:100dvh; background:linear-gradient(140deg,#103b32,#081c18); color:#f5fffa; font:16px/1.5 system-ui,sans-serif; }
+.offline-page main { max-width:480px; margin:auto; padding:32px 18px; }
+.offline-page header { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; }
+.offline-page img { border-radius:12px; }
+.offline-page h1 { margin:25px 0 0; letter-spacing:-1px; }
+.offline-page p { font-size:14px; color:#c3ded3; }
+.offline-page main > button,#offline-slots button,.offline-page input { font:600 14px system-ui; padding:12px 10px; background:transparent; border-radius:12px; color:inherit; border:1px solid #66988b; cursor:pointer; color-scheme:dark; }
+.offline-page input { margin-left:12px; }
+.offline-page a { color:#adffdf; margin-left:14px; }
+#offline-slots { margin:18px 0; }
+#offline-slots div { display:grid; align-items:center; grid-template-columns:1fr auto auto; gap:8px; border-top:1px solid #386058; padding:13px 0; }
+#offline-slots .selected,.offline-page main > button { background:#afffda; color:#103b32; }
+#offline-slots .skipped-choice.selected { background:#ffdfaa; }

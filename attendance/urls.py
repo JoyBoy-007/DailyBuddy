@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 from . import views
-from . import personal
+from . import personal, sync
 from .friends import friends
 from .menu_access import photo
 
@@ -20,6 +20,7 @@ urlpatterns = [
     path("signup/", views.signup_view, name="signup"),
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
+    path("attendance/sync/", sync.sync_attendance, name="sync_attendance"),
     path("attendance/update/", views.update_attendance, name="update"),
     path("attendance/<int:attendance_id>/foods/", views.meal_foods, name="meal_foods"),
     path("food/<int:food_id>/delete/", views.delete_food, name="delete_food"),
