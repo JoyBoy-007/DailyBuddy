@@ -14,6 +14,7 @@ urlpatterns = [
     path("profile/", personal.settings_page, name="profile"),
     path("profile/avatar/", personal.avatar, name="avatar"),
     path("progress/", personal.progress, name="progress"),
+    path("offline/history/", personal.offline_history, name="offline_history"),
     path("workouts/<int:pk>/edit/", personal.edit_workout, name="edit_workout"),
     path("friends/", friends, name="friends"),
     path("", views.dashboard, name="dashboard"),

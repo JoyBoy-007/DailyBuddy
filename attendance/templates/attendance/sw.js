@@ -10,7 +10,7 @@ const catalog = "/offline/foods/";
 importScripts(queue);
 const assets = [offline, icon, queue, meals, styles, log];
 const prefix = "dailybuddy-offline-";
-const version = prefix + assets.join(":");
+const version = prefix + "3.1-" + assets.join(":");
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {

@@ -21,7 +21,9 @@
         <button type="button" data-panel="offline-slots" aria-pressed="true">Meals</button>
         <button type="button" data-panel="offline-food" aria-pressed="false">Food</button>
         <button type="button" data-panel="offline-workout" aria-pressed="false">Workout</button>
+        <button type="button" data-panel="offline-history" aria-pressed="false">Progress</button>
       </nav>
+      <section id="offline-history" hidden></section>
       <div id="offline-slots"></div>
       <form id="offline-food" hidden>
         <input type="hidden" name="action" value="food">
@@ -72,7 +74,7 @@
         <label>Notes (optional)<input name="notes" maxlength="600"></label>
         <button type="submit">Save workout</button>
       </form>
-      <p>Only pending changes appear here. Open the dashboard after syncing to see your full history.</p>
+      <p>Pending entries sync when you reconnect. Progress shows your last saved totals.</p>
     </section>
     <button type="button" onclick="location.reload()">Try again</button>
     <a href="/">Open dashboard</a>

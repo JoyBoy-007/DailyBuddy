@@ -1,11 +1,13 @@
 (() => {
   const key = "dailybuddy.activeAccount";
+  const historyKey = "dailybuddy.progress.v1";
   const shell = document.querySelector("#offline-log");
   const account = document.querySelector('meta[name="dailybuddy-account"]');
   let owner;
   try {
     owner = shell ? localStorage.getItem(key) : account?.content;
     if (!shell) {
+      if (!owner || owner !== localStorage.getItem(key)) localStorage.removeItem(historyKey);
       if (owner) localStorage.setItem(key, owner);
       else localStorage.removeItem(key);
     }
@@ -31,6 +33,118 @@
   let retry;
   let failures = 0;
   let changed = false;
+  const progress = document.querySelector('[data-swipe-section="progress"]');
+  const historyPanel = document.querySelector("#offline-history");
+  const manager = document.createElement("details");
+  manager.className = "sync-manager";
+  const heading = document.createElement("summary");
+  const controls = document.createElement("div");
+  manager.append(heading, controls);
+  if (progress || shell) {
+    manager.open = !!shell;
+    bar.after(manager);
+    manager.append(bar);
+  }
+  let snapshot;
+  try {
+    const saved = JSON.parse(localStorage.getItem(historyKey));
+    if (saved?.owner === owner) snapshot = saved;
+  } catch { localStorage.removeItem(historyKey); }
+  let historyMessage = "";
+  let generation = 0;
+  let length = 7;
+
+  function renderHistory() {
+    if (!active()) return;
+    controls.replaceChildren();
+    const note = document.createElement("p");
+    note.textContent = snapshot
+      ? "Last saved on this device · " + new Date(snapshot.updated).toLocaleString()
+      : "Save 90 days of daily totals on this browser for offline use. Only use this on a private device.";
+    controls.append(note);
+    const download = button(snapshot ? "Refresh history" : "Save offline history", () => downloadHistory(true));
+    download.disabled = !navigator.onLine;
+    controls.append(download);
+    if (snapshot) controls.append(button("Remove history", () => {
+      generation++;
+      localStorage.removeItem(historyKey);
+      snapshot = null;
+      historyMessage = "Removed this device’s copy. Pending entries are unchanged.";
+      renderHistory();
+    }));
+    if (historyMessage) controls.append(document.createTextNode(" " + historyMessage));
+    if (!historyPanel) return;
+    historyPanel.replaceChildren();
+    if (!snapshot) {
+      historyPanel.textContent = "No saved history. Connect and select Save offline history in Sync & storage.";
+      return;
+    }
+    const { days, charts } = snapshot;
+    const end = days.indexOf(date());
+    const range = document.createElement("p");
+    range.textContent = "Saved dates · " + days[0] + " – " + days.at(-1);
+    historyPanel.append(range);
+    if (end < 0) {
+      historyPanel.append(button("Show latest saved day", () => {
+        dateInput.value = days.at(-1);
+        draw();
+        renderHistory();
+      }));
+      return;
+    }
+    for (const size of [7, 30]) {
+      const option = button(size + " days", () => { length = size; renderHistory(); });
+      option.setAttribute("aria-pressed", String(length === size));
+      historyPanel.append(option);
+    }
+    const start = Math.max(0, end - length + 1);
+    range.textContent = days[start] + " – " + days[end] + " · Saved totals only";
+    const selected = document.createElement("p");
+    const format = (value, unit) => Number(value.toFixed(2)) + " " +
+      (value === 1 && ["sessions", "meals"].includes(unit) ? unit.slice(0,-1) : unit);
+    selected.textContent = date() + " · " + charts.map(c => format(c.values[end], c.unit)).join(" · ");
+    historyPanel.append(selected);
+    for (const chart of charts) {
+      const values = chart.values.slice(start, end + 1);
+      const max = Math.max(...values) || 1;
+      const card = document.createElement("article");
+      const total = values.reduce((a,b) => a+b, 0);
+      card.textContent = chart.title + " · " + format(total, chart.unit);
+      const bars = document.createElement("div");
+      values.forEach((value, i) => {
+        const day = days[start+i];
+        const bar = document.createElement("i");
+        bar.style.height = Math.max(3, 100*value/max) + "%";
+        if (!value) bar.className = "empty";
+        bar.title = day + " · " + value + " " + chart.unit;
+        bar.setAttribute("role","img");
+        bar.setAttribute("aria-label",bar.title);
+        bars.append(bar);
+      });
+      card.append(bars);
+      historyPanel.append(card);
+    }
+  }
+
+  async function downloadHistory(manual = false) {
+    if (!active() || !navigator.onLine || (!snapshot && !manual)) return;
+    const token = ++generation;
+    if (manual) { historyMessage = "Saving…"; renderHistory(); }
+    try {
+      const res = await fetch("/offline/history/", {cache:"no-store", redirect:"error"});
+      if (!res.ok) throw new Error();
+      const next = await res.json();
+      if (!active() || token !== generation || next.owner !== owner) return;
+      if (!manual && !localStorage.getItem(historyKey)) return;
+      localStorage.setItem(historyKey, JSON.stringify(next));
+      snapshot = next;
+      historyMessage = "";
+    } catch {
+      if (token !== generation) return;
+      historyMessage = "History could not update. Check your connection, sign-in and storage.";
+    }
+    renderHistory();
+  }
 
   function button(text, handler) {
     const el = document.createElement("button");
@@ -49,7 +163,11 @@
     if (!active()) return;
     const count = pending.length;
     const conflicts = pending.filter(item => item.conflict);
-    bar.hidden = !shell && navigator.onLine && !count && !message && !changed;
+    const review = conflicts.length;
+    heading.textContent = "Sync & storage · " + (syncing ? "Syncing" : navigator.onLine ? "Online" : "Offline")
+      + " · " + count + " pending" + (review ? " · " + review + " to review" : "");
+    if (review) manager.open = true;
+    bar.hidden = !count && !message && !changed && (navigator.onLine || !!shell);
     const state = message || (syncing ? "Syncing…" : !navigator.onLine ? "Offline" :
       conflicts.length ? "Review changes" : count ? "Waiting to sync" : "All changes synced");
     bar.replaceChildren(state + (count ? " · " + count + " pending" : ""));
@@ -66,25 +184,42 @@
       log.textContent = "Log food or workout";
       bar.append(log);
     }
-    if (count && !syncing && navigator.onLine) bar.append(button("Retry", sync));
+    if (count > review && !syncing && navigator.onLine) bar.append(button("Retry", sync));
     for (const item of pending) {
       const line = document.createElement("div");
       const conflict = item.conflict;
       line.textContent = item.date + " · " + (item.summary || (label(item.meal) + " · " + label(item.status)));
-      if (item.fields && conflict) line.append(" · " + conflict.error);
+      if (item.fields && conflict) {
+        line.append(" · " + conflict.error);
+        const fields = new URLSearchParams(item.fields);
+        if (fields.get("action") === "food" && fields.has("attendance_id") && conflict.missing) {
+          line.append(button("Reattach food", () => {
+            if (!confirm("Add this food to " + fields.get("meal") + " on " + item.date +
+              "? If the meal is missing it will be created as eaten.")) return;
+            fields.delete("attendance_id");
+            fields.set("mark_eaten", "yes");
+            resolveConflict(item, [...fields]);
+          }));
+        } else line.append(button("Retry entry", () => resolveConflict(item, item.fields)));
+      }
       else if (conflict) {
         line.append(conflict.invalid ? " · Invalid date or meal" :
           " · Online: " + label(conflict.status));
         if (conflict.imports) line.append(" · Change this online to review menu foods.");
-        else if (!conflict.invalid) line.append(button("Use mine", () =>
-          save(item.date, item.meal, item.status, conflict.base)));
+        else if (!conflict.invalid) line.append(button("Use mine", () => resolveConflict(item)));
       }
-      if (!syncing && (!navigator.onLine || conflict)) line.append(button(conflict ? "Discard local" : "Undo", async () => {
+      const discard = conflict && !item.fields && !conflict.invalid ? "Keep online" : conflict ? "Discard local" : "Undo";
+      if (!syncing && (!navigator.onLine || conflict)) line.append(button(discard, async () => {
+        if (!active() || (conflict && !confirm("Discard this device’s pending change for " + item.date + "?"))) return;
         try {
           await MealQueue.settle(item);
           pending = pending.filter(entry => entry.id !== item.id);
           message = "";
           await refresh();
+          if (conflict && navigator.onLine) {
+            changed = true;
+            draw();
+          }
         } catch { storageError(); }
       }));
       bar.append(line);
@@ -108,6 +243,17 @@
       }
       row.querySelectorAll(".clear-choice").forEach(el => { el.disabled = !!item || !navigator.onLine; });
     }
+  }
+
+  async function resolveConflict(item, fields) {
+    if (!active() || syncing) return;
+    try {
+      await MealQueue.resolve(item, fields);
+      message = "";
+      await refresh();
+      if (navigator.onLine) sync();
+      else background();
+    } catch { storageError(); }
   }
 
   async function refresh() {
@@ -145,6 +291,7 @@
       message = "";
       draw();
       const result = await MealQueue.flush(owner);
+      if (!result) downloadHistory();
       failures = 0;
       if (result === "login") message = "Sign back in to this account to sync.";
       await refresh();
@@ -185,7 +332,7 @@
     const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date());
     dateInput.value = new URL(location.href).searchParams.get("date") || today;
     if (!dateInput.value) dateInput.value = today;
-    dateInput.onchange = draw;
+    dateInput.onchange = () => { draw(); renderHistory(); };
     for (const meal of meals) {
       const row = document.createElement("div");
       row.id = meal;
@@ -273,9 +420,16 @@
   document.addEventListener("submit", event => {
     if (!event.defaultPrevented && navigator.onLine && event.target.action === location.origin + "/logout/") {
       localStorage.removeItem(key);
+      localStorage.removeItem(historyKey);
     }
   });
   window.addEventListener("storage", event => {
+    if (event.key === historyKey && active()) {
+      const next = JSON.parse(event.newValue);
+      snapshot = next?.owner === owner ? next : null;
+      if (!snapshot) generation++;
+      renderHistory();
+    }
     if (event.key === key && !active()) {
       // Do not request an authenticated page while another tab is logging out.
       document.body.textContent = "Account changed. Reopen DailyBuddy to continue.";
@@ -283,12 +437,23 @@
   });
   window.addEventListener("pageshow", event => {
     if (!active()) location.reload();
-    else if (event.persisted) sync();
+    else if (event.persisted) {
+      const saved = JSON.parse(localStorage.getItem(historyKey));
+      snapshot = saved?.owner === owner ? saved : null;
+      renderHistory();
+      update();
+    }
   });
-  window.addEventListener("online", sync);
-  window.addEventListener("offline", () => { message = ""; draw(); });
+  const update = async () => {
+    const before = generation;
+    await sync();
+    if (generation === before) downloadHistory();
+  };
+  window.addEventListener("online", () => { renderHistory(); update(); });
+  window.addEventListener("offline", () => { message = ""; draw(); renderHistory(); });
   navigator.serviceWorker?.addEventListener("message", event => {
-    if (event.data === "meal-sync") sync();
+    if (event.data === "meal-sync") update();
   });
-  sync();
+  renderHistory();
+  update();
 })();

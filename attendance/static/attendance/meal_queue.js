@@ -39,12 +39,13 @@ self.MealQueue = (() => {
     ...item, key: [item.owner, item.date, item.meal], id: crypto.randomUUID(),
   }));
 
-  function settle(item, conflict) {
+  function settle(item, conflict, replacement) {
     return transaction("readwrite", store => {
       const read = store.get(item.key);
       read.onsuccess = () => {
         if (read.result?.id !== item.id) return;
-        if (conflict) store.put({ ...item, conflict });
+        if (replacement) store.put({ ...item, ...replacement, conflict: null });
+        else if (conflict) store.put({ ...item, conflict });
         else store.delete(item.key);
       };
       return read;
@@ -90,5 +91,10 @@ self.MealQueue = (() => {
     return navigator.locks ? navigator.locks.request("dailybuddy-sync", () => send(owner)) : send(owner);
   }
 
-  return { list, put, append, settle, flush };
+  function resolve(item, changes) {
+    // Preserve the original receipt ID when retrying a food or workout.
+    return settle(item, null, item.fields ? { fields: changes } :
+      { base: item.conflict.base, id: crypto.randomUUID() });
+  }
+  return { list, put, append, settle, flush, resolve };
 })();

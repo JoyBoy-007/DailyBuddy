@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Count, Sum
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -78,6 +78,48 @@ def settings_page(request):
     return render(request, "attendance/personal.html", {"section": "profile", "form": form})
 
 
+def progress_charts(user, start, end):
+    length = (end - start).days + 1
+    dates = [start + timedelta(days=i) for i in range(length)]
+    meals = MealAttendance.objects.filter(user=user, date__range=(start, end))
+    food = MealFood.objects.filter(attendance__in=meals)
+    activities = WorkoutActivity.objects.filter(session__user=user, session__date__range=(start, end))
+    charts = []
+    def chart(title, unit, qs, day, aggregate):
+        totals = dict(qs.order_by().values(day).annotate(total=aggregate).values_list(day, "total"))
+        maximum = max((n or 0 for n in totals.values()), default=0) or 1
+        bars = []
+        for d in dates:
+            value = totals.get(d) or 0
+            bars.append({"day": d, "value": value, "height": round(100 * value / maximum)})
+        charts.append({"title": title, "unit": unit, "bars": bars, "total": sum(b["value"] for b in bars)})
+    chart("Meals eaten", "meals", meals.filter(status="EATEN"), "date", Count("pk"))
+    chart("Calories logged", "kcal", food, "attendance__date", Sum("calories"))
+    chart("Workouts", "sessions", activities, "session__date", Count("session", distinct=True))
+    chart("Running & walking", "km", activities, "session__date", Sum("distance_km"))
+    return charts
+
+
+@never_cache
+@require_http_methods(["GET"])
+def offline_history(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "login"}, status=401)
+    end = timezone.localdate()
+    start = end - timedelta(days=89)
+    charts = progress_charts(request.user, start, end)
+    return JsonResponse({
+        "owner": str(request.user.pk),
+        "updated": timezone.now(),
+        "days": [bar["day"] for bar in charts[0]["bars"]],
+        "charts": [
+            {"title": chart["title"], "unit": chart["unit"],
+             "values": [float(bar["value"]) for bar in chart["bars"]]}
+            for chart in charts
+        ],
+    })
+
+
 @never_cache
 @login_required
 def progress(request):
@@ -92,23 +134,7 @@ def progress(request):
     except ValueError:
         end = today
     start = end - timedelta(days=length - 1)
-    dates = [start + timedelta(days=i) for i in range(length)]
-    meals = MealAttendance.objects.filter(user=request.user, date__range=(start, end))
-    food = MealFood.objects.filter(attendance__in=meals)
-    activities = WorkoutActivity.objects.filter(session__user=request.user, session__date__range=(start, end))
-    charts = []
-    def chart(title, unit, qs, day, aggregate):
-        totals = dict(qs.order_by().values(day).annotate(total=aggregate).values_list(day, "total"))
-        maximum = max((n or 0 for n in totals.values()), default=0) or 1
-        bars = []
-        for d in dates:
-            value = totals.get(d) or 0
-            bars.append({"day": d, "value": value, "height": round(100 * value / maximum)})
-        charts.append({"title": title, "unit": unit, "bars": bars, "total": sum(b["value"] for b in bars)})
-    chart("Meals eaten", "meals", meals.filter(status="EATEN"), "date", Count("pk"))
-    chart("Calories logged", "kcal", food, "attendance__date", Sum("calories"))
-    chart("Workouts", "sessions", activities, "session__date", Count("session", distinct=True))
-    chart("Running & walking", "km", activities, "session__date", Sum("distance_km"))
+    charts = progress_charts(request.user, start, end)
     monday = end - timedelta(days=end.weekday())
     week = [monday + timedelta(days=i) for i in range(7)]
     meal_days = set(MealAttendance.objects.filter(

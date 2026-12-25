@@ -53,6 +53,7 @@ window.OfflineLog = (() => {
       }
     };
     if (location.pathname.startsWith("/workouts/")) tabs[2].click();
+      if (location.pathname.startsWith("/progress/")) tabs[3].click();
     if (location.pathname.endsWith("/foods/")) tabs[1].click();
     shell.querySelector("#estimate").onclick = () => estimate(food);
     foods().then(list => {

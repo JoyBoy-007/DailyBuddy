@@ -97,7 +97,7 @@ def sync_entry(request):
                 else:
                     add_workout(request.user, data, day)
     except (MealAttendance.DoesNotExist, WorkoutSession.DoesNotExist, WorkoutActivity.DoesNotExist):
-        return JsonResponse({"error": "Original meal or workout missing. Review it online."}, status=409)
+        return JsonResponse({"error": "Original meal or workout missing. Review it online.", "missing": True}, status=409)
     except ValidationError as error:
         return JsonResponse({"error": error.messages[0]}, status=400)
     except (ValueError, OverflowError):

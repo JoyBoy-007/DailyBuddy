@@ -88,3 +88,29 @@ class OfflineEntryTests(TestCase):
         self.assertTrue(any(row["name"] == "Cooked rice" for row in data))
         self.assertEqual(set(data[0]), {"name", "aliases", "serving_unit", "serving_grams", "calories",
                                         "protein_g", "carbs_g", "fat_g"})
+
+    def test_offline_history_is_private_and_matches_progress(self):
+        url = "/offline/history/"
+        self.assertEqual(Client().get(url).status_code, 401)
+        self.send(self.food)
+        self.send(self.lift)
+        other = get_user_model().objects.create_user(username="other")
+        MealAttendance.objects.create(user=other, date=self.day, meal="DINNER", status="EATEN")
+        response = self.client.get(url, {"owner": other.pk})
+        self.assertIn("no-store", response["Cache-Control"])
+        saved = response.json()
+        self.assertEqual(saved["owner"], str(self.user.pk))
+        self.assertEqual(len(saved["days"]), 90)
+        self.assertEqual(saved["days"][-1], self.day.isoformat())
+        self.assertEqual([chart["values"][-1] for chart in saved["charts"]], [1, 205.4, 1, 0])
+        charts = self.client.get("/progress/?period=month").context["charts"]
+        for chart, online in zip(saved["charts"], charts):
+            self.assertEqual(chart["values"][-30:], [float(bar["value"]) for bar in online["bars"]])
+
+    def test_can_reattach_missing_food_without_duplicating(self):
+        entry = uuid4()
+        conflict = self.send(dict(self.food, attendance_id=9999), entry)
+        self.assertTrue(conflict.json()["missing"])
+        for _ in range(2):
+            self.assertEqual(self.send(self.food, entry).status_code, 200)
+        self.assertEqual(MealFood.objects.count(), 1)
