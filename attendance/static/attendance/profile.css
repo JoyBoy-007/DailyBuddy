@@ -51,3 +51,20 @@
   .profile-title a { font-size:12px; }
   .summit { opacity:.55; }
 }
+
+.cover-options { margin:0 0 22px; padding:0; border:0; min-width:0; }
+.cover-options legend { padding:0; margin-bottom:10px; font:800 16px Manrope,sans-serif; }
+.cover-options > div { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
+.cover-options label { position:relative; cursor:pointer; text-align:center; font-size:12px; font-weight:700; }
+.cover-options input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.cover-options svg { display:block; width:100%; background:linear-gradient(116deg,#103b32,#1d6952); color:#a2ffcd; border-radius:10px; margin-bottom:7px; }
+.cover-options input:checked + svg { outline:2px solid var(--green); outline-offset:2px; color:white; }
+.cover-options input:checked ~ span { color:var(--green); }
+.cover-options input:checked ~ span::before { content:"\2713  "; }
+.cover-options input:focus-visible + svg { outline:3px dashed var(--ink); outline-offset:2px; }
+.cover-options label:hover svg { color:white; }
+.profile-cover .summit { color:#a2ffcd85; }
+@media(max-width:640px) {
+  .cover-options > div { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  .profile-cover .summit { width:58%; opacity:.8; }
+}

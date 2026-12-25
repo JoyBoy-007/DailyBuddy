@@ -18,6 +18,23 @@ class PersonalTests(TestCase):
         self.session = WorkoutSession.objects.create(user=self.user, date=self.day)
         self.url = f"/workouts/{self.session.pk}/edit/"
 
+    def test_profile_art_is_per_user_and_survives_older_forms(self):
+        self.assertContains(self.client.get("/profile/"), 'href="#art-mountains"', count=2)
+        for cover in Profile.Cover.values:
+            response = self.client.post("/profile/", {"period": "week", "cover": cover}, follow=True)
+            self.assertContains(response, f'id="cover-art" href="#art-{cover}"')
+        self.client.post("/profile/", {"period": "month"})
+        self.assertEqual(Profile.objects.get(user=self.user).cover, Profile.Cover.ORBIT)
+        self.client.force_login(self.other)
+        self.assertContains(self.client.get("/profile/"), 'id="cover-art" href="#art-mountains"')
+
+    def test_unknown_profile_art_does_not_replace_saved_choice(self):
+        profile = Profile.objects.create(user=self.user, cover=Profile.Cover.COAST)
+        response = self.client.post("/profile/", {"period": "week", "cover": "unknown"})
+        self.assertIn("cover", response.context["form"].errors)
+        profile.refresh_from_db()
+        self.assertEqual(profile.cover, Profile.Cover.COAST)
+
     def test_avatar_private_and_removable(self):
         raw = BytesIO()
         Image.new("RGB", (500, 400)).save(raw, "PNG")

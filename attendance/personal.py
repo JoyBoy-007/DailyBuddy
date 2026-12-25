@@ -18,12 +18,18 @@ from .views import _get_owner_filter
 
 
 class ProfileForm(forms.ModelForm):
+    cover = forms.ChoiceField(choices=Profile.Cover.choices, required=False)
+
+    def clean_cover(self):
+        # Older profile pages can still submit a photo without a cover.
+        return self.cleaned_data["cover"] or self.instance.cover
+
     photo = forms.FileField(required=False, widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
     remove = forms.BooleanField(required=False, label="Remove current photo")
 
     class Meta:
         model = Profile
-        fields = ("display_name", "period")
+        fields = ("display_name", "period", "cover")
         labels = {"period": "Default progress view"}
         widgets = {"display_name": forms.TextInput(attrs={"placeholder": "Use my username"})}
 

@@ -4,11 +4,17 @@
 </div>
 <section class="profile-cover">
   <svg class="summit" viewBox="0 0 340 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <defs>
+    <g id="art-mountains">
     <circle cx="250" cy="63" r="32"/>
     <path d="M250 16V7m-34 23-7-7m75 7 7-7m6 40h12m-106 0h-10M158 55V12l32 10-32 10"/>
     <path d="M0 178 68 98l21 16 69-61 65 74 48-48 78 79M98 107l32-12 9 8 20-15 11 11 14-16m58 25 26-6 7 8 13-13"/>
     <path d="m33 181 40-52 25 16 61-57-18 47 12 9-31 38m104-3 41-52 14 12 12-5 43 42M88 114l12 14m123-1-37 51"/>
     <path stroke-dasharray="4 6" d="M27 163q61 8 87-21c24-27 50 2 62-18q7-15-17-36"/>
+    </g>
+    {% include "attendance/cover_art.html" %}
+    </defs>
+    <use id="cover-art" href="#art-{{ form.cover.value|default:'mountains' }}"/>
   </svg>
   <div class="portrait">
     <span id="profile-initial" {% if user.profile.avatar %}hidden{% endif %}>{{ user.profile.display_name|default:user.username|first|upper }}</span>
@@ -28,6 +34,19 @@
   </div>
 </section>
 <div class="photo-hint" aria-live="polite">{{ form.photo.errors }}{{ form.non_field_errors }}<span id="photo-status">JPG, PNG or WebP · Up to 5 MB</span></div>
+<fieldset class="cover-options">
+  <legend>Profile artwork</legend>
+  <div>
+    {% for value, label in form.cover.field.choices %}
+      <label>
+        <input type="radio" name="cover" value="{{ value }}" {% if form.cover.value == value %}checked{% endif %}>
+        <svg viewBox="0 0 340 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><use href="#art-{{ value }}"/></svg>
+        <span>{{ label }}</span>
+      </label>
+    {% endfor %}
+  </div>
+  {{ form.cover.errors }}
+</fieldset>
 <div class="profile-grid">
   <section class="card">
     <h2><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Account details</h2>

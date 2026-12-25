@@ -1,4 +1,13 @@
 (() => {
+  const art = document.querySelector("#cover-art");
+  document.querySelectorAll('.cover-options input').forEach(option => {
+    option.addEventListener("change", () => {
+      art.setAttribute("href", "#art-" + option.value);
+      if (art.animate && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+        art.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+      }
+    });
+  });
   const name = document.querySelector("#id_display_name");
   const title = document.querySelector("#profile-preview");
   const initial = document.querySelector("#profile-initial");

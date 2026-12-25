@@ -336,6 +336,15 @@ class Friendship(models.Model):
 
 
 class Profile(models.Model):
+    class Cover(models.TextChoices):
+        MOUNTAINS = "mountains", "Mountains"
+        COAST = "coast", "Coast"
+        FOREST = "forest", "Forest"
+        CITY = "city", "Skyline"
+        TRACK = "track", "Track"
+        ORBIT = "orbit", "Orbit"
+
+    cover = models.CharField(max_length=16, choices=Cover.choices, default=Cover.MOUNTAINS)
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     display_name = models.CharField(max_length=40, blank=True)
     avatar = models.BinaryField(blank=True, default=bytes)
