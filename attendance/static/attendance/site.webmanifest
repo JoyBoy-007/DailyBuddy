@@ -2,7 +2,12 @@
   "name": "DailyBuddy",
   "short_name": "DailyBuddy",
   "start_url": "/",
-  "display": "browser",
+  "id": "/",
+  "scope": "/",
+  "display": "standalone",
+  "description": "Track your meals, workouts and weekly progress with friends.",
+  "background_color": "#103b32",
+  "theme_color": "#103b32",
   "icons": [
     {
       "src": "together-192.png",

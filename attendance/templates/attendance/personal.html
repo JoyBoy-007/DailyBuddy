@@ -85,6 +85,23 @@
         <a href="{% url 'attendance:workouts' %}?date={{ original|date:'Y-m-d' }}#session-{{ pk }}">Cancel</a>
       {% endif %}
     </form>
+    {% if section == "profile" %}
+      <section class="install-panel" aria-label="Install DailyBuddy">
+        <img src="{% static 'attendance/together-192.png' %}" alt="" width="48" height="48">
+        <div>
+          <h2>DailyBuddy on your device</h2>
+          <p>Open the app directly from your home screen or desktop.</p>
+        </div>
+        <button type="button" id="install-app" hidden>Install DailyBuddy</button>
+        <details id="install-help">
+          <summary>Install DailyBuddy</summary>
+          <p>Open Chrome’s ⋮ menu and follow the steps for your device.</p>
+          <p><strong>Android</strong> · Choose Install and create shortcut or Add to Home screen, then Install.</p>
+          <p><strong>Computer</strong> · Choose Cast, save, and share, then Install page as app.</p>
+          <p><strong>iPhone or iPad</strong> · Open the Share menu and choose Add to Home Screen.</p>
+        </details>
+      </section>
+    {% endif %}
   {% endif %}
 </main>
 </body>
