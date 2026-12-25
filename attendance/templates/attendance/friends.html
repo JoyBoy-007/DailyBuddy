@@ -50,7 +50,7 @@
     </div>
     {% endif %}
 
-    <div class="friends-grid">
+    <div class="friends-grid" data-board="{{ user.pk }}-{{ start|date:'Y-m-d' }}">
       <section class="board" aria-label="Active days leaderboard">
         <div class="board-hero">
           <!-- Minimalist line art: podium, laurel & stars -->
@@ -95,7 +95,7 @@
           </div>
 
           {% for row in rows %}
-          <div class="score {% if row.pk == user.pk %}mine{% endif %}">
+          <div data-member="{{ row.pk }}" data-rank="{{ row.rank }}" class="score {% if row.pk == user.pk %}mine{% endif %}">
             <span class="rank-badge {% if row.rank == 1 and row.days > 0 %}is-first{% endif %}" aria-label="Rank {{ row.rank }}">
               {% if row.rank == 1 and row.days > 0 %}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M4 15l3-9 5 4 5-4 3 9H4Z"/></svg>

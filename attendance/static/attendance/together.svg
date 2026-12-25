@@ -4,7 +4,21 @@
 <linearGradient id="bm" gradientUnits="userSpaceOnUse" x1="224" y1="322" x2="604" y2="702"><stop offset="0" stop-color="#B8FFDD"></stop><stop offset="1" stop-color="#1F9C6C"></stop></linearGradient>
 <linearGradient id="bgd" gradientUnits="userSpaceOnUse" x1="420" y1="322" x2="800" y2="702"><stop offset="0" stop-color="#FFE7AE"></stop><stop offset="1" stop-color="#E5893C"></stop></linearGradient>
 </defs>
-<g>
+<style>
+@media (prefers-reduced-motion: no-preference) {
+  #intro:target circle, #intro:target path {
+    animation: join 680ms cubic-bezier(.22,1,.36,1) both;
+    --offset: -150px;
+  }
+  #intro:target circle:last-of-type { --offset: 150px; }
+  @keyframes join {
+    from { transform: translateX(var(--offset)); }
+    70% { transform: translateX(calc(var(--offset) * -.07)); }
+    to { transform: translateX(0); }
+  }
+}
+</style>
+<g id="intro">
 <rect width="1024" height="1024" rx="230" fill="url(#bbg)"></rect>
 <circle cx="414" cy="512" r="190" fill="none" stroke="url(#bm)" stroke-width="84"></circle>
 <circle cx="610" cy="512" r="190" fill="none" stroke="url(#bgd)" stroke-width="84"></circle>

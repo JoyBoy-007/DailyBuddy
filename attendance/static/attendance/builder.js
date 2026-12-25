@@ -50,6 +50,12 @@ document.querySelectorAll(".set-editor").forEach(editor => {
   add.onclick = () => {
     const row = rows.lastElementChild.cloneNode(true);
     rows.append(row);
+    if (row.animate && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      row.animate([
+        { opacity: 0.3, transform: "translateY(-10px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ], { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" });
+    }
     update();
     const weight = row.querySelector("input");
     weight.focus();

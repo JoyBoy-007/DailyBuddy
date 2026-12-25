@@ -2,8 +2,6 @@
   const storageKey = "dailybuddy.navState";
   const root = document.documentElement;
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const supportsViewTransition = "onpagereveal" in window && typeof CSS !== "undefined" &&
-    CSS.supports && CSS.supports("view-transition-name", "site-topbar");
 
   function readState() {
     try {
@@ -31,12 +29,30 @@
   }
 
   // Apply direction synchronously before first paint so View Transitions slide cleanly.
-  const incoming = readState();
+  function recordMove(target, dir, index, date = false) {
+    if (reduced() || !dir) return;
+    root.dataset.navDir = dir;
+    root.toggleAttribute("data-date-nav", date);
+    saveState({ index, dir, date, href: target.href, time: Date.now() });
+  }
+
+  document.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
+        event.shiftKey || event.altKey) return;
+    const link = event.target.closest(".gcal-widget a[href]");
+    if (!link) return;
+    const target = new URL(link.href);
+    const from = link.closest(".gcal-widget").dataset.selectedDate;
+    const to = target.searchParams.get("date");
+    if (from && to && from !== to) recordMove(target, to > from ? "forward" : "back", null, true);
+  });
+
+  const saved = readState();
+  const incoming = saved?.href === location.href && Date.now() - saved.time < 15000 ? saved : null;
   if (incoming && incoming.dir && !reduced()) {
     root.dataset.navDir = incoming.dir;
-    if (!supportsViewTransition) {
-      root.dataset.tabAnim = incoming.dir;
-    }
+    root.toggleAttribute("data-date-nav", incoming.date);
+    root.dataset.tabAnim = incoming.dir;
   }
 
   // Ensure cross-document View Transitions get the right direction too.
@@ -109,7 +125,7 @@
 
     const currentMetrics = measure(active);
     const activeIdx = tabIndex(active, links);
-    const prev = readState();
+    const prev = incoming;
     clearState();
 
     // If coming from a sibling tab, start the pill at the old tab and glide to the new one.
@@ -143,10 +159,7 @@
           return;
         }
         const dir = idx > activeIdx ? "forward" : idx < activeIdx ? "back" : "";
-        if (dir) {
-          root.dataset.navDir = dir;
-        }
-        saveState({ index: activeIdx, dir });
+        recordMove(target, dir, activeIdx);
         if (!reduced()) {
           place(measure(link), false);
         }
@@ -163,6 +176,8 @@
     // Reset pill cleanly when restored from bfcache (Back/Forward button)
     window.addEventListener("pageshow", event => {
       if (event.persisted) {
+        delete root.dataset.navDir;
+        delete root.dataset.dateNav;
         delete root.dataset.tabAnim;
         place(measure(active), true);
       }

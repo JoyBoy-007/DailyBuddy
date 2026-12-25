@@ -1,3 +1,6 @@
 {% load static %}
-<img src="{% static 'attendance/together.svg' %}" width="34" height="34" alt="">
+<picture style="display:contents">
+  <source media="(prefers-reduced-motion: no-preference)" srcset="{% static 'attendance/together.svg' %}?v=2#intro">
+  <img src="{% static 'attendance/together.svg' %}" width="34" height="34" alt="">
+</picture>
 <span>Daily<span class="brand-light">Buddy</span></span>

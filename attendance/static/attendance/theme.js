@@ -3,6 +3,24 @@
   const root = document.documentElement;
   let toggle;
   let themeTimer;
+  let reveal;
+
+  function switchPalette(theme) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !document.startViewTransition) {
+      applyTheme(theme, !reduced);
+      return;
+    }
+    const rect = toggle.getBoundingClientRect();
+    root.style.setProperty("--switch-x", (rect.left + rect.width / 2) + "px");
+    root.style.setProperty("--switch-y", (rect.top + rect.height / 2) + "px");
+    root.classList.add("theme-reveal");
+    reveal = document.startViewTransition(() => applyTheme(theme));
+    reveal.finished.finally(() => {
+      root.classList.remove("theme-reveal");
+      reveal = null;
+    });
+  }
 
   function applyTheme(theme, animate = false) {
     const night = theme === "night";
@@ -35,9 +53,11 @@
     applyTheme(root.dataset.theme);
     toggle.hidden = false;
     toggle.addEventListener("click", () => {
-      applyTheme(root.dataset.theme === "night" ? "day" : "night", true);
+      if (reveal) return;
+      const theme = root.dataset.theme === "night" ? "day" : "night";
+      switchPalette(theme);
       try {
-        localStorage.setItem(key, root.dataset.theme);
+        localStorage.setItem(key, theme);
       } catch {
         // Keep the selected palette until the next navigation.
       }

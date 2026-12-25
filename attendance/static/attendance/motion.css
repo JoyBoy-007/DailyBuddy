@@ -26,8 +26,33 @@ html {
   }
 
   /* Each page has exactly one of these containers, so view-transition-name stays unique. */
-  :is(.day-layout, .workout-layout, .friends-grid, .food-layout, .auth-split) {
+  :is(.day-layout, .workout-layout, .friends-grid, .trends, .food-layout, .auth-split) {
     view-transition-name: page-content;
+  }
+
+  :root[data-date-nav] .gcal-week-strip {
+    view-transition-name: calendar-week;
+  }
+
+  /* Capture a single surface so the palette spreads from the switch. */
+  :root.theme-reveal * {
+    view-transition-name: none !important;
+    transition: none !important;
+  }
+
+  :root.theme-reveal::view-transition-old(root),
+  :root.theme-reveal::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  :root.theme-reveal::view-transition-new(root) {
+    animation: db-palette 460ms var(--ease-gentle) both;
+  }
+
+  @keyframes db-palette {
+    from { clip-path: circle(0 at var(--switch-x) var(--switch-y)); }
+    to { clip-path: circle(150vmax at var(--switch-x) var(--switch-y)); }
   }
 
   ::view-transition-group(site-topbar) {
@@ -55,19 +80,23 @@ html {
     animation: db-content-in 420ms var(--ease-smooth) both;
   }
 
-  :root[data-nav-dir="forward"]::view-transition-old(page-content) {
+  :root[data-nav-dir="forward"]::view-transition-old(page-content),
+  :root[data-nav-dir="forward"]::view-transition-old(calendar-week) {
     animation: db-slide-out-left 260ms var(--ease-gentle) both;
   }
 
-  :root[data-nav-dir="forward"]::view-transition-new(page-content) {
+  :root[data-nav-dir="forward"]::view-transition-new(page-content),
+  :root[data-nav-dir="forward"]::view-transition-new(calendar-week) {
     animation: db-slide-in-right 420ms var(--ease-smooth) both;
   }
 
-  :root[data-nav-dir="back"]::view-transition-old(page-content) {
+  :root[data-nav-dir="back"]::view-transition-old(page-content),
+  :root[data-nav-dir="back"]::view-transition-old(calendar-week) {
     animation: db-slide-out-right 260ms var(--ease-gentle) both;
   }
 
-  :root[data-nav-dir="back"]::view-transition-new(page-content) {
+  :root[data-nav-dir="back"]::view-transition-new(page-content),
+  :root[data-nav-dir="back"]::view-transition-new(calendar-week) {
     animation: db-slide-in-left 420ms var(--ease-smooth) both;
   }
 
@@ -177,7 +206,7 @@ html {
     .gcal-calendar-icon-btn, .gcal-day-cell, .gcal-day-number, .gcal-picker-day,
     .confirm-meal button
   ) {
-    transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+    transition-property: background-color, border-color, color, box-shadow, transform, translate, opacity;
     transition-duration: 260ms;
     transition-timing-function: var(--ease-smooth);
   }
@@ -191,12 +220,19 @@ html {
       transform 280ms var(--ease-smooth);
   }
 
+  @media (hover: hover) and (pointer: fine) {
+    :is(.choice, .more-set, .primary-submit, .save-food, .food-action, .auth-submit-btn,
+        .gcal-icon-btn, .gcal-week-nav, .copy-handle-btn):hover:not(:active):not(:disabled) {
+      translate: 0 -2px;
+    }
+  }
+
   /* Soft tactile press feedback */
   :is(
     .choice, .auth-submit-btn, .auth-guest-btn, .btn-primary, .primary-submit,
     .small-submit, .save-food, .photo-cta-btn, .photo-analyze-btn,
     .photo-add-all-btn, .photo-add-single, .copy-handle-btn, .gcal-btn-today,
-    .gcal-icon-btn, .builder-modes label, .tracking-mode label, .confirm-meal button
+    .gcal-icon-btn, .more-set, .remove-set, .food-action, .gcal-week-nav, .builder-modes label, .tracking-mode label, .confirm-meal button
   ):active {
     transform: translateY(0) scale(0.978);
     transition-duration: 120ms;
