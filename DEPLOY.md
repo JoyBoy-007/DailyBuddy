@@ -5,7 +5,8 @@
 Use the existing Render web service if one is already connected to this repository. Check its auto-deploy settings before pushing. Back up any data on that service before a restart or redeploy. A local laptop snapshot does not include data on Render.
 
 1. Connect the GitHub branch containing these files. Choose Python, with the repository root as the working directory.
-2. Set the build command to `bash build.sh`, the start command to `bash start.sh`, and the health check path to `/health/`. The start script applies migrations and starts Gunicorn. Use one instance for this setup. For multiple instances run migrations once in a pre-deploy step instead.
+2. Set the build command to `bash build.sh`, the start command to `bash start.sh`, and the health check path to `/health/`. The free service runs migrations at the end of the build. Restarts and idle wake-ups start Gunicorn directly. The build needs access to the target database. Use a separate database for preview builds.
+   Keep migrations compatible with the previous version because it can still serve traffic during a build. Rolling back code does not undo database changes. On a paid service, move the migration command from the build to the pre-deploy step.
 3. Choose a persistent PostgreSQL database. For Render Postgres use the internal URL in the same region. For Neon use the provider's TLS-enabled connection string. Never paste database URLs into Git or support screenshots.
 4. Set the following values in the Render Environment panel before deploying.
 
