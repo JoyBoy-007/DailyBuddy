@@ -5,13 +5,6 @@
 <section class="profile-cover">
   <svg class="summit" viewBox="0 0 340 180" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
     <defs>
-    <g id="art-mountains">
-    <circle cx="250" cy="63" r="32"/>
-    <path d="M250 16V7m-34 23-7-7m75 7 7-7m6 40h12m-106 0h-10M158 55V12l32 10-32 10"/>
-    <path d="M0 178 68 98l21 16 69-61 65 74 48-48 78 79M98 107l32-12 9 8 20-15 11 11 14-16m58 25 26-6 7 8 13-13"/>
-    <path d="m33 181 40-52 25 16 61-57-18 47 12 9-31 38m104-3 41-52 14 12 12-5 43 42M88 114l12 14m123-1-37 51"/>
-    <path stroke-dasharray="4 6" d="M27 163q61 8 87-21c24-27 50 2 62-18q7-15-17-36"/>
-    </g>
     {% include "attendance/cover_art.html" %}
     </defs>
     <use id="cover-art" href="#art-{{ form.cover.value|default:'mountains' }}"/>
