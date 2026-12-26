@@ -1,67 +1,87 @@
-# DailyBuddy — Fitness & Nutrition Tracker
+# DailyBuddy
 
-A Django app for tracking workouts, mess attendance, and meal nutrition in one place. Built with Django and SQLite, with a responsive dashboard and Django admin.
+[Open DailyBuddy](https://dailybuddy-ljv1.onrender.com/) · [Try offline mode](#try-offline-mode) · [Run locally](#run-locally) · [Deploy on Render](DEPLOY.md)
 
-## Features
+DailyBuddy is an installable Django app for students who eat from a shared dining hall menu and want to track their training alongside meals. Turn a weekly menu photo into an editable meal plan, log what you actually ate, and record workouts even when the gym has no signal.
 
-- **Instant Guest Mode & Optional Accounts**: Anyone visiting the site lands directly on the interactive dashboard and can immediately track meals, calculate macros, and scan food photos without logging in. When ready to save data permanently across devices, users can click **Save Data (Sign Up)** or **Log In**; any meals or food logs tracked during the guest session are automatically migrated to their personal account.
-- **Google Calendar-Style Dashboard**: Modern calendar header with a one-click **Today** shortcut, week day strip with real-time meal attendance heatmap dots, and an interactive mini-month calendar picker.
-- **Meal Attendance Tracking**: Track Breakfast, Lunch, Snacks, and Dinner for any date. Mark meals as Eaten or Skipped; unmarked meals remain Not Marked.
-- **Automatic Macro & Calorie Calculation**: Add foods with portions (e.g. "2 roti", "1 bowl dal tadka") and calories/macros are automatically calculated using Google Gemini AI, with a seeded local offline food list fallback.
-- **AI Food Photo Scanning**: Take a photo of your plate or upload an image. Gemini AI Vision analyzes your meal, detects dishes, portions, calories, and macros, and allows one-click bulk addition to your meal log.
-- **Weekly Menu Photo Analysis**: Upload a weekly mess menu photo and use vision AI to extract the seven-day, four-meal dish schedule.
-- **Planned Dishes Integration**: See mess menu dishes on your daily dashboard and click any dish to prefill your meal log.
-- **Workout Sessions**: Log a named workout by date, record strength exercises and individual sets with weight and reps, and track running or walking distance and duration.
-- **Guest Workout Logging**: Add workout sessions without an account; they are transferred to your account when you sign up or sign in from the same browser.
-- **Django Admin**: Manage users, attendance, food items, and nutrition database through the Django admin panel.
+![DailyBuddy meal dashboard with breakfast, lunch and snacks logged, a calorie target and daily macros](docs/screenshots/meals.png)
 
-## Quick start
+## What you can do
 
-Requires Python 3.10 or newer.
+- **Meals and nutrition.** Mark breakfast, lunch, snacks and dinner as eaten or skipped. When you choose **Eaten**, confirm which menu items to include or log food separately. Review calorie, protein, carbohydrate and fat estimates against a daily calorie target. The dashboard fills unmarked past meals as skipped.
+- **Shared menus.** Enter dishes manually or extract a week of meals from a photo. Keep a private menu or join a dining group by invite code. Sharing the menu leaves personal food logs private.
+- **Workouts.** Record weight and reps for each set. For a run or walk, enter total distance and time or log laps.
+- **Progress.** Compare meals eaten, calories, workout sessions and distance over 7 or 30 days. Swipe between tabs while keeping the selected date.
+- **Friends.** Invite someone by username. Confirmed friends see weekly active days, session counts and running or walking distance. The leaderboard ranks by active days starting Monday, with equal scores sharing a rank. Meal logs, exercises and notes stay private.
+- **Personalization.** Switch between day and night, add a profile photo and choose profile artwork.
+
+| Offline workout | Progress | Friends |
+| :---: | :---: | :---: |
+| ![Strength workout form with a bench press set saved locally when submitted](docs/screenshots/offline.png) | ![Seven-day meal chart and calendar](docs/screenshots/progress.png) | ![Friends comparing weekly activity totals](docs/screenshots/friends.png) |
+
+*Screenshots use fictional accounts and sample activity.*
+
+## Try offline mode
+
+You can explore meals and workouts as a guest. Sign up or log in from the same browser to transfer guest records to your account. Offline logging requires a prior online sign-in on that device.
+
+1. Open [DailyBuddy](https://dailybuddy-ljv1.onrender.com/) while connected and sign in. To install it, open **Profile → Install DailyBuddy** or use your browser's installation menu.
+2. On a private device, optionally choose **Progress → Sync & storage → Save offline history**. This stores 90 days of daily totals in the browser. You can remove the copy from the same panel.
+3. Disconnect, reopen the app and log a meal, food portion or workout. The offline view keeps the Classic calendar, navigation, theme and meal cards. Pending entries appear separately from saved totals.
+4. Reconnect and open the app. Changes sync automatically. Check **Sync & storage** for pending entries or conflicts. If the same meal changed on another device, review the two statuses before choosing **Use mine** or **Keep online**.
+
+The offline view uses the last signed-in account. Avoid shared devices and let pending entries sync before clearing browser storage. Friends, menu imports and AI photo analysis require a connection. The saved food list supports offline estimates, and you can enter nutrition values manually.
+
+## How it works
+
+| Component | Responsibility |
+| --- | --- |
+| [Django views](attendance/views.py) and [models](attendance/models.py) | Render the dashboards and keep attendance, food and workouts scoped to the account or guest session. SQLite is the local default. Production uses PostgreSQL. |
+| [Service worker](attendance/templates/attendance/sw.js) | Cache public UI files and the food catalog. When navigation fails offline, serve the offline interface without caching signed-in HTML. |
+| [IndexedDB queue](attendance/static/attendance/meal_queue.js) | Keep the latest attendance choice per meal and queue food and workout entries separately. Check the signed-in account before uploading. |
+| [Attendance sync](attendance/sync.py) and [entry sync](attendance/offline_entries.py) | Detect conflicting attendance changes and use unique receipt IDs to prevent duplicate food or workout entries on retries. |
+| [Progress](attendance/personal.py) and [friends](attendance/friends.py) | Calculate chart totals and rank accepted friends by distinct workout days. |
+
+## Run locally
+
+Use Python 3.10 or newer. From a terminal, clone the project and enter the folder containing `manage.py`.
 
 ```bash
+git clone https://github.com/JoyBoy-007/DailyBuddy.git
+cd DailyBuddy
 python -m venv .venv
 ```
 
-Activate the environment, then install dependencies and initialize the database:
+Activate the virtual environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS and Linux.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python manage.py migrate
 python manage.py runserver 8002
 ```
 
-Open <http://127.0.0.1:8002/>. To use Django admin, create a staff account with `python manage.py createsuperuser`, then visit <http://127.0.0.1:8002/admin/>.
+Open [localhost:8002](http://127.0.0.1:8002/). Local development uses SQLite and the Asia/Kolkata time zone. For the [admin panel](http://127.0.0.1:8002/admin/), run `python manage.py createsuperuser`.
 
-## Tests
+### Optional integrations
+
+Manual logging and the built-in nutrition list work without API keys. Put optional settings in a local `.env` beside `manage.py` or set them in the server environment. Keep credentials out of Git.
+
+| Setting | Purpose |
+| --- | --- |
+| `OPENAI_API_KEY` | Send weekly menu photos to OpenAI for dish extraction. `OPENAI_MENU_MODEL` defaults to `gpt-4.1-mini`. |
+| `GEMINI_API_KEY` | Send plate photos to Gemini for food estimates. Text lookup tries the local catalog first and can fall back to Gemini for unknown foods or portions. `GEMINI_MODEL` selects the model. |
+| `DATABASE_URL` | Use PostgreSQL in place of local SQLite. Required in production. |
+| `AWS_STORAGE_BUCKET_NAME` | Enable persistent menu photo uploads in production with the storage settings in [DEPLOY.md](DEPLOY.md). |
+
+API calls may incur charges. Review estimated portions and nutrition values before saving.
+
+## Tests and deployment
 
 ```bash
-python manage.py test attendance
 python manage.py check
+python manage.py test attendance
 ```
 
-## Configuration
+**78 Django tests passed** on [release a382ed8](https://github.com/JoyBoy-007/DailyBuddy/commit/a382ed8). Coverage includes guest record transfers, menu permissions, workout ownership, leaderboard privacy, offline history and duplicate-safe retries.
 
-For production, follow [Deploying DailyBuddy on Render](DEPLOY.md). Run `python backup_local.py` before migrating local data.
-
-The local development settings use SQLite and the Asia/Kolkata time zone. For deployment, set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, and `DJANGO_ALLOWED_HOSTS` in the environment. Do not commit secrets or the local SQLite database.
-
-Menu photo analysis requires an OpenAI API key with Responses API access. Keep the key on the server; do not put it in source code or a browser script. On PowerShell, set it for the current terminal before starting Django:
-
-```powershell
-$env:OPENAI_API_KEY = "your-api-key"
-python manage.py runserver 8002
-```
-
-The optional `OPENAI_MENU_MODEL` environment variable changes the vision model (default: `gpt-4.1-mini`). When you choose **Analyze and fill meals**, the uploaded image is sent to OpenAI for extraction and may incur API charges. The source image is also stored in the app's local `media/menus/` folder, which is excluded from Git.
-
-Macro lookup checks the SQLite nutrition list first. If there is no exact local match, it uses Google Gemini AI to analyze the food name and portion (e.g. "2 butter roti", "1 bowl dal makhani", "1 plate poha") and estimates calories, protein, carbohydrates, and fat. These values are estimates; you can review and edit them before saving. The local list remains available offline if the Gemini API key is not configured or the service is unavailable.
-
-To enable AI nutrition lookup, get a free API key from [Google AI Studio](https://aistudio.google.com/). Keep it on the server and out of source control. You can place it in your local `.env` file (`GEMINI_API_KEY=your-api-key`) or set it in PowerShell:
-
-```powershell
-$env:GEMINI_API_KEY = "your-gemini-api-key"
-python manage.py runserver 8002
-```
-
-The optional `GEMINI_MODEL` environment variable changes the Gemini model (default: `gemini-flash-lite-latest`, with automatic fallback to `gemini-flash-latest` and `gemini-3.8-flash`). Nutrition lookups are cached locally for 24 hours to reduce API requests.
+The live app runs on Render with Gunicorn, WhiteNoise and Neon PostgreSQL. [build.sh](build.sh) checks production settings, collects static files and applies migrations. [start.sh](start.sh) starts Gunicorn. Follow the [deployment guide](DEPLOY.md) for environment variables, private storage, backups and the `/health/` check.
